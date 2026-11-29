@@ -116,6 +116,12 @@ class Store(models.Model):
         help_text="Controls store ranking on the category stores page. Lower number appears first."
     )
 
+    is_visible = models.BooleanField(
+        default=True,
+        verbose_name="Show Store",
+        help_text="If disabled, the store will be hidden from customers."
+    )
+
     def is_open(self):
         # Store is closed if either admin or partner has closed it
         if self.admin_closed or self.partner_closed:

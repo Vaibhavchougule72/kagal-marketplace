@@ -613,7 +613,11 @@ def get_store_delivery_distance(store, customer_lat, customer_lon):
 @require_GET
 def store_delivery_info(request, store_id):
 
-    store = get_object_or_404(Store, id=store_id)
+    store = get_object_or_404(
+        Store,
+        id=store_id,
+        is_visible=True
+    )
 
     latitude = request.GET.get("latitude")
     longitude = request.GET.get("longitude")
@@ -693,14 +697,17 @@ def home(request):
     # BASIC DATA (NO CACHE)
     # -------------------------
     categories = Category.objects.all()
-    stores = Store.objects.prefetch_related('timings')
+    stores = Store.objects.filter(
+        is_visible=True
+    ).prefetch_related('timings')
     banners = Banner.objects.filter(is_active=True).order_by('priority')
 
     popup_banner = banners.filter(is_popup=True).first()
     main_banner = banners.filter(is_popup=False).first()
     featured_stores = [
         s for s in Store.objects.filter(
-            is_featured=True
+            is_featured=True,
+            is_visible=True
         ).prefetch_related(
             "product_set",
             "timings"
@@ -726,7 +733,7 @@ def home(request):
 
     if not combo_ids:
 
-        all_combos = Bundle.objects.filter(is_active=True)\
+        all_combos = Bundle.objects.filter(is_active=True, store__is_visible=True)\
             .select_related('store')\
             .prefetch_related('items__product')
 
@@ -750,9 +757,10 @@ def home(request):
 
         cache.set(combo_cache_key, combo_ids, 60)
 
-    combos = Bundle.objects.filter(id__in=combo_ids)\
-        .select_related('store')\
-        .prefetch_related('items__product')
+    combos = Bundle.objects.filter(
+        id__in=combo_ids,
+        store__is_visible=True
+    ).select_related('store').prefetch_related('items__product')
 
     # =====================================================
     # 🔥 FEATURED PRODUCTS (CACHE + PAGINATION SAFE)
@@ -763,9 +771,10 @@ def home(request):
 
     if product_ids is None:
 
-        all_products = Product.objects.filter(is_featured=True)\
-            .select_related('store')\
-            .prefetch_related('store__timings')
+        all_products = Product.objects.filter(
+            is_featured=True,
+            store__is_visible=True
+        ).select_related('store').prefetch_related('store__timings')
 
         store_status_map = {}
 
@@ -801,14 +810,18 @@ def home(request):
         cache.set(product_cache_key, product_ids, 30)
     # remove deleted product ids from cache
     valid_ids = list(
-        Product.objects.filter(id__in=product_ids)
-        .values_list("id", flat=True)
+        Product.objects.filter(
+            id__in=product_ids,
+            store__is_visible=True
+        ).values_list("id", flat=True)
     )
 
     product_ids = [pid for pid in product_ids if pid in valid_ids]
     # 🔥 FETCH PRODUCTS FROM IDS (ORDER SAFE)
-    products_qs = Product.objects.filter(id__in=product_ids)\
-        .select_related('store')
+    products_qs = Product.objects.filter(
+        id__in=product_ids,
+        store__is_visible=True
+    ).select_related('store')
 
     products_ordered = sorted(
         products_qs,
@@ -843,9 +856,15 @@ def home(request):
 # STORES
 # =====================================================
 def all_stores(request):
-    stores = Store.objects.select_related('category').all()
-    return render(request, 'all_stores.html', {'stores': stores})
+    stores = Store.objects.filter(
+        is_visible=True
+    ).select_related('category')
 
+    return render(
+        request,
+        'all_stores.html',
+        {'stores': stores}
+    )
 
 
 def store_detail(request, store_id):
@@ -859,7 +878,11 @@ def store_detail(request, store_id):
     # =========================
     if not data:
 
-        store = get_object_or_404(Store, id=store_id)
+        store = get_object_or_404(
+            Store,
+            id=store_id,
+            is_visible=True
+        )
 
         products = Product.objects.filter(store=store)\
             .select_related("category", "store")\
@@ -884,7 +907,11 @@ def store_detail(request, store_id):
     # =========================
     # REBUILD FROM CACHE
     # =========================
-    store = get_object_or_404(Store, id=data["store_id"])
+    store = get_object_or_404(
+        Store,
+        id=data["store_id"],
+        is_visible=True
+    )
 
     # =========================
     # SUBCATEGORY NAVIGATION
@@ -1053,7 +1080,12 @@ def store_detail(request, store_id):
 
 def add_bundle_to_cart(request, bundle_id):
 
-    bundle = get_object_or_404(Bundle, id=bundle_id, is_active=True)
+    bundle = get_object_or_404(
+        Bundle,
+        id=bundle_id,
+        is_active=True,
+        store__is_visible=True
+    )
 
     # ✅ ADD THIS
     if not is_store_open_cached(bundle.store):
@@ -1120,7 +1152,10 @@ def category_stores(request, category_id):
 
     stores = (
         Store.objects
-        .filter(category=category)
+        .filter(
+            category=category,
+            is_visible=True
+        )
         .annotate(
             min_price=Min("product__price"),
             total_products=Count("product")
@@ -1150,9 +1185,10 @@ def category_products(request, category_id):
     max_price = request.GET.get("max_price")
     sort = request.GET.get("sort")
 
-    products = Product.objects.filter(category=category)\
-        .select_related('store')\
-        .prefetch_related('store__timings')
+    products = Product.objects.filter(
+        category=category,
+        store__is_visible=True
+    ).select_related('store').prefetch_related('store__timings')
 
     # 🔍 SEARCH
     if query:
@@ -1180,7 +1216,10 @@ def category_products(request, category_id):
         products = products.order_by("-id")
 
     # 🔥 STORE LIST FOR FILTER
-    stores = Store.objects.filter(category=category)
+    stores = Store.objects.filter(
+        category=category,
+        is_visible=True
+    )
 
     return render(request, 'category_products.html', {
         'category': category,
@@ -1200,7 +1239,12 @@ def category_products(request, category_id):
 # =====================================================
 def add_to_cart(request, product_id):
 
-    product = get_object_or_404(Product, id=product_id, is_active=True)
+    product = get_object_or_404(
+        Product,
+        id=product_id,
+        is_active=True,
+        store__is_visible=True
+    )
 
     if not product.is_available_now():
 
@@ -1682,11 +1726,18 @@ def checkout(request):
     bundle_ids = [int(i.split("_")[1]) for i in cart['items'] if i.startswith("bundle_")]
 
     products_map = {
-        p.id: p for p in Product.objects.filter(id__in=product_ids)
+    p.id: p for p in Product.objects.filter(
+            id__in=product_ids,
+            store__is_visible=True
+        )
     }
 
     bundles_map = {
-        b.id: b for b in Bundle.objects.filter(id__in=bundle_ids, is_active=True)
+        b.id: b for b in Bundle.objects.filter(
+            id__in=bundle_ids,
+            is_active=True,
+            store__is_visible=True
+        )
     }
 
     # -------------------------
@@ -1719,8 +1770,11 @@ def checkout(request):
         return render(request, "checkout.html", context)
 
     store_id = list(store_ids)[0]
-    store = get_object_or_404(Store, id=store_id)
-
+    store = get_object_or_404(
+        Store,
+        id=store_id,
+        is_visible=True
+    )
     # -------------------------
     # BUILD CART ITEMS
     # -------------------------

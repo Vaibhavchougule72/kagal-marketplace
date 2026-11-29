@@ -352,6 +352,7 @@ class StoreAdmin(admin.ModelAdmin):
         "category",
         "category_priority",
         "commission_percent",
+        "is_visible",
         "admin_closed",
         "partner_closed",
         "latitude",
@@ -360,10 +361,12 @@ class StoreAdmin(admin.ModelAdmin):
 
     list_editable = (
         "category_priority",
+        "is_visible",
     )
 
     list_filter = (
         "category",
+        "is_visible",
         "admin_closed",
         "partner_closed",
     )
