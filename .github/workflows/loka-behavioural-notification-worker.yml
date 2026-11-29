@@ -34,6 +34,6 @@ jobs:
           FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_CREDENTIALS }}
           FAST2SMS_API_KEY: ${{ secrets.FAST2SMS_API_KEY }}
           FAST2SMS_WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.FAST2SMS_WHATSAPP_PHONE_NUMBER_ID }}
-          BEHAVIOURAL_NOTIFICATIONS_DRY_RUN: "True"
+          BEHAVIOURAL_NOTIFICATIONS_DRY_RUN: "False"
 
         run: python manage.py process_behavioural_notifications --once
