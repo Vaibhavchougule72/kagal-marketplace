@@ -44,46 +44,10 @@ PROCESSING_TIMEOUT_MINUTES = 10
 def customer_is_inactive(notification):
 
     session = notification.session
-    # 0. Notification must be within 2 hours of the activity.
-    activity_time = (
-        notification.activity.created_at
-        if notification.activity_id
-        else notification.created_at
-    )
-
-    expiry_time = activity_time + timedelta(
-        hours=MAX_NOTIFICATION_AGE_HOURS
-    )
-
-    if timezone.now() > expiry_time:
-        return False, "Notification expired: activity is older than 2 hours."
-
     now = timezone.now()
-    # Cancel notifications whose 2-hour activity window has expired.
-    expiry_cutoff = now - timedelta(
-        hours=MAX_NOTIFICATION_AGE_HOURS
-    )
-
-    expired_count = BehaviouralNotification.objects.filter(
-        status="PENDING",
-        activity__created_at__lt=expiry_cutoff
-    ).update(
-        status="CANCELLED",
-        cancelled_at=now,
-        locked_at=None,
-        error_message="Notification expired: 2-hour delivery window exceeded."
-    )
-
-    if expired_count:
-        logger.info(
-            "Expired %s behavioural notifications.",
-            expired_count
-        )
 
     last_ping = session.last_ping_at
 
-    # If there is a recent heartbeat, customer may
-    # still be using LOKA.
     if last_ping:
 
         inactivity_limit = now - timedelta(
@@ -103,8 +67,32 @@ def customer_is_inactive(notification):
 def validate_notification(notification):
 
     session = notification.session
+    now = timezone.now()
 
-    # 1. Check whether an order was placed.
+    # -------------------------------------------------
+    # 1. CHECK 2-HOUR ACTIVITY EXPIRY
+    # -------------------------------------------------
+
+    activity_time = (
+        notification.activity.created_at
+        if notification.activity_id
+        else notification.created_at
+    )
+
+    expiry_time = activity_time + timedelta(
+        hours=MAX_NOTIFICATION_AGE_HOURS
+    )
+
+    if now >= expiry_time:
+
+        return False, (
+            "Notification expired: activity is older than 2 hours."
+        )
+
+    # -------------------------------------------------
+    # 2. CHECK WHETHER AN ORDER WAS PLACED
+    # -------------------------------------------------
+
     order_exists = CustomerActivity.objects.filter(
         session=session,
         event_type="ORDER_PLACED"
@@ -113,7 +101,10 @@ def validate_notification(notification):
     if order_exists:
         return False, "Customer already placed an order."
 
-    # 2. Check whether a newer activity occurred.
+    # -------------------------------------------------
+    # 3. CHECK WHETHER A NEWER ACTIVITY OCCURRED
+    # -------------------------------------------------
+
     if notification.activity_id:
 
         newer_activity = CustomerActivity.objects.filter(
@@ -124,15 +115,24 @@ def validate_notification(notification):
         if newer_activity:
             return False, "A newer customer activity was recorded."
 
-    # 3. Check customer account.
+    # -------------------------------------------------
+    # 4. CHECK CUSTOMER ACCOUNT
+    # -------------------------------------------------
+
     if not notification.customer.is_active:
         return False, "Customer account is inactive."
 
-    # 4. Check inactivity.
+    # -------------------------------------------------
+    # 5. CHECK CUSTOMER INACTIVITY
+    # -------------------------------------------------
+
     if not customer_is_inactive(notification):
         return False, "Customer is still active."
 
-    # 5. Check registered device.
+    # -------------------------------------------------
+    # 6. CHECK REGISTERED DEVICE
+    # -------------------------------------------------
+
     tokens_exist = DeviceToken.objects.filter(
         phone=notification.customer.phone
     ).exists()
@@ -141,7 +141,6 @@ def validate_notification(notification):
         return False, "No registered device token."
 
     return True, ""
-
 
 # =====================================================
 # CLAIM NEXT NOTIFICATION
@@ -152,6 +151,35 @@ def claim_next_notification():
     now = timezone.now()
 
     with transaction.atomic():
+
+        # -------------------------------------------------
+        # CANCEL EXPIRED PENDING NOTIFICATIONS
+        # -------------------------------------------------
+
+        expiry_cutoff = now - timedelta(
+            hours=MAX_NOTIFICATION_AGE_HOURS
+        )
+
+        expired_count = BehaviouralNotification.objects.filter(
+            status="PENDING",
+            activity__created_at__lte=expiry_cutoff
+        ).update(
+            status="CANCELLED",
+            cancelled_at=now,
+            locked_at=None,
+            error_message=(
+                "Notification expired: 2-hour delivery window exceeded."
+            )
+        )
+
+        if expired_count:
+            logger.info(
+                "Expired %s behavioural notifications.",
+                expired_count
+            )
+
+        # Continue with your existing stale PROCESSING recovery
+        # and notification claiming logic below.
 
         # Recover notifications stuck in PROCESSING.
         stale_processing = (
