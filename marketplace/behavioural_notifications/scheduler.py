@@ -27,7 +27,7 @@ BATCH_SIZE = 100
 
 # Look back 24 hours to recover activities missed
 # because GitHub Actions did not execute on time.
-ACTIVITY_LOOKBACK_MINUTES = 1440
+ACTIVITY_LOOKBACK_MINUTES = 180
 
 MAX_PROCESSING_ATTEMPTS = 3
 
