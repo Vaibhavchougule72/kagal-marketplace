@@ -1700,51 +1700,52 @@ class CustomerAdmin(admin.ModelAdmin):
             # =====================================
 
             sheets_data = {
-
                 "All Customers": all_rows,
 
-                "1 Order": [
+                "Zero Orders": [
+                    row for row in all_rows
+                    if row["Number of Orders"] == 0
+                ],
+
+                "1 Order - Inactive": [
                     row for row in all_rows
                     if row["Number of Orders"] == 1
+                    and row["Days From Last Order"] != ""
+                    and row["Days From Last Order"] > 5
                 ],
 
-                "2 Orders": [
+                "2 Orders - Inactive": [
                     row for row in all_rows
                     if row["Number of Orders"] == 2
+                    and row["Days From Last Order"] != ""
+                    and row["Days From Last Order"] > 5
                 ],
 
-                "3 Orders": [
+                "3 Orders - Inactive": [
                     row for row in all_rows
                     if row["Number of Orders"] == 3
+                    and row["Days From Last Order"] != ""
+                    and row["Days From Last Order"] > 5
                 ],
 
-                "4 Orders": [
+                "4 Orders - Inactive": [
                     row for row in all_rows
                     if row["Number of Orders"] == 4
+                    and row["Days From Last Order"] != ""
+                    and row["Days From Last Order"] > 5
                 ],
 
-                "5 Orders": [
+                "5+ Orders - Inactive": [
                     row for row in all_rows
-                    if row["Number of Orders"] == 5
+                    if row["Number of Orders"] >= 5
+                    and row["Days From Last Order"] != ""
+                    and row["Days From Last Order"] > 5
                 ],
 
-                "More Than 5 Orders": [
+                "10+ Orders": [
                     row for row in all_rows
-                    if row["Number of Orders"] > 5
+                    if row["Number of Orders"] >= 10
                 ],
-
-                "Last Order 5-10 Days": [
-                    row for row in all_rows
-                    if row["Days From Last Order"] != ""
-                    and 5 < row["Days From Last Order"] <= 10
-                ],
-
-                "Last Order > 10 Days": [
-                    row for row in all_rows
-                    if row["Days From Last Order"] != ""
-                    and row["Days From Last Order"] > 10
-                ],
-
             }
 
             # =====================================
