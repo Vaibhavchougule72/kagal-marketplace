@@ -1150,7 +1150,7 @@ def category_stores(request, category_id):
         id=category_id
     )
 
-    stores = (
+    stores = list(
         Store.objects
         .filter(
             category=category,
@@ -1160,8 +1160,92 @@ def category_stores(request, category_id):
             min_price=Min("product__price"),
             total_products=Count("product")
         )
-        .order_by("category_priority", "name")
     )
+
+    # ---------------------------------
+    # GET CUSTOMER LOCATION
+    # ---------------------------------
+
+    latitude = request.GET.get("latitude")
+    longitude = request.GET.get("longitude")
+
+    customer_location = None
+
+    try:
+        if latitude is not None and longitude is not None:
+
+            latitude = float(latitude)
+            longitude = float(longitude)
+
+            if not (-90 <= latitude <= 90):
+                raise ValueError("Invalid latitude")
+
+            if not (-180 <= longitude <= 180):
+                raise ValueError("Invalid longitude")
+
+            customer_location = (latitude, longitude)
+
+    except (TypeError, ValueError):
+        customer_location = None
+
+    # ---------------------------------
+    # SORT STORES
+    # ---------------------------------
+
+    if customer_location:
+
+        customer_lat, customer_lon = customer_location
+
+        for store in stores:
+
+            # Default priority 100 means unranked.
+            if store.category_priority >= 100:
+
+                if store.latitude is not None and store.longitude is not None:
+
+                    store.customer_distance = calculate_distance(
+                        customer_lat,
+                        customer_lon,
+                        store.latitude,
+                        store.longitude
+                    )
+
+                else:
+                    store.customer_distance = None
+
+            else:
+                store.customer_distance = None
+
+        stores.sort(
+            key=lambda store: (
+                0 if store.category_priority < 100 else 1,
+
+                store.category_priority
+                if store.category_priority < 100
+                else 0,
+
+                store.customer_distance
+                if store.customer_distance is not None
+                else float("inf"),
+
+                store.name.lower()
+            )
+        )
+
+    else:
+
+        # No customer location:
+        # Preserve existing priority ordering.
+        stores.sort(
+            key=lambda store: (
+                store.category_priority,
+                store.name.lower()
+            )
+        )
+
+    # ---------------------------------
+    # RENDER PAGE
+    # ---------------------------------
 
     return render(
         request,

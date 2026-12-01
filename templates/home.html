@@ -853,6 +853,49 @@ document.addEventListener("DOMContentLoaded", function(){
 
 });
 
+/* Pass customer's saved location when opening a category */
+document.addEventListener("click", function (e) {
+
+    const categoryLink = e.target.closest("a.lk-cat");
+
+    if (!categoryLink) return;
+
+    // Read location from the existing global location manager
+    const location = (
+        window.LokaLocationManager &&
+        window.LokaLocationManager.getLocation()
+    ) || window.LokaLocation;
+
+    if (!location) {
+        console.log("LOKA: Customer location not available yet.");
+        return;
+    }
+
+    const latitude = Number(location.latitude);
+    const longitude = Number(location.longitude);
+
+    if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180
+    ) {
+        return;
+    }
+
+    const url = new URL(categoryLink.href);
+
+    url.searchParams.set("latitude", latitude);
+    url.searchParams.set("longitude", longitude);
+
+    categoryLink.href = url.toString();
+
+    console.log("LOKA: Customer location passed to category page.");
+
+}, true);
+
 </script>
 {% endif %}
 

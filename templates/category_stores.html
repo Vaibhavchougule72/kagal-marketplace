@@ -458,7 +458,8 @@
        data-name="{{ store.name|lower }}"
        data-rating="{{ store.average_rating|default:'0' }}"
        data-price="{{ store.min_price|default:'99999' }}"
-       data-priority="{{ store.category_priority }}">
+       data-priority="{{ store.category_priority }}"
+       data-distance="{{ store.customer_distance|default_if_none:'' }}">
 
       {% if store.total_ratings > 0 and store.average_rating >= 4.5 %}
         <div class="cs-top-rated">TOP RATED</div>
@@ -550,26 +551,80 @@
     var query = input.value.trim().toLowerCase();
     var sorted = cards.slice();
 
-    if (currentFilter === 'top_rated') {
-      sorted.sort(function (a, b) {
+    function comparePriority(a, b) {
+
+    var pa = parseInt(a.dataset.priority);
+    var pb = parseInt(b.dataset.priority);
+
+    var aAdmin = pa < 100;
+    var bAdmin = pb < 100;
+
+    // Admin-prioritized stores always come first
+    if (aAdmin !== bAdmin) {
+        return aAdmin ? -1 : 1;
+    }
+
+    // Admin stores follow their assigned priority
+    if (aAdmin && bAdmin) {
+        return pa - pb;
+    }
+
+    return 0;
+}
+
+function compareDistance(a, b) {
+
+    var da = parseFloat(a.dataset.distance);
+    var db = parseFloat(b.dataset.distance);
+
+    if (!Number.isFinite(da)) da = Infinity;
+    if (!Number.isFinite(db)) db = Infinity;
+
+    return da - db;
+}
+
+if (currentFilter === 'top_rated') {
+
+    sorted.sort(function (a, b) {
+
+        var priorityDiff = comparePriority(a, b);
+
+        if (priorityDiff !== 0) return priorityDiff;
+
         var ratingDiff =
-          parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating);
+            parseFloat(b.dataset.rating) -
+            parseFloat(a.dataset.rating);
 
         if (ratingDiff !== 0) return ratingDiff;
 
-        return parseInt(a.dataset.priority) - parseInt(b.dataset.priority);
-      });
+        var distanceDiff = compareDistance(a, b);
 
-    } else if (currentFilter === 'lowest_price') {
-      sorted.sort(function (a, b) {
+        if (distanceDiff !== 0) return distanceDiff;
+
+        return a.dataset.name.localeCompare(b.dataset.name);
+    });
+
+} else if (currentFilter === 'lowest_price') {
+
+    sorted.sort(function (a, b) {
+
+        var priorityDiff = comparePriority(a, b);
+
+        if (priorityDiff !== 0) return priorityDiff;
+
         var priceDiff =
-          parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+            parseFloat(a.dataset.price) -
+            parseFloat(b.dataset.price);
 
         if (priceDiff !== 0) return priceDiff;
 
-        return parseInt(a.dataset.priority) - parseInt(b.dataset.priority);
-      });
-    }
+        var distanceDiff = compareDistance(a, b);
+
+        if (distanceDiff !== 0) return distanceDiff;
+
+        return a.dataset.name.localeCompare(b.dataset.name);
+    });
+}
 
     // re-insert in new order (before the empty-state blocks)
     sorted.forEach(function (card) { list.insertBefore(card, noFilter); });
