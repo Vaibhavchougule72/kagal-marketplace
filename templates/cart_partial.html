@@ -37,7 +37,7 @@
                     </strong>
 
                     <small class="text-muted">
-                        ₹{% if item.product %}{{ item.product.price }}{% else %}{{ item.price }}{% endif %}
+                        ₹{{ item.price|floatformat:0 }}
                     </small>
                 </div>
 

@@ -11,7 +11,7 @@
             <div class="sd-product-card"
                  data-id="{{ product.id }}"
                  data-name="{{ product.name }}"
-                 data-price="{{ product.discount_price|default:product.price }}"
+                 data-price="{{ product.customer_price }}"
                  data-description="{{ product.description|default:'No description available' }}"
                  data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
                  data-available="{% if product.is_available_now %}true{% else %}false{% endif %}">
@@ -30,15 +30,17 @@
                     <div class="sd-prod-name">{{ product.name }}</div>
 
                     <div class="sd-prod-price-row">
-                        <span class="sd-prod-price">
-                            ₹{{ product.discount_price|default:product.price|floatformat:0 }}
-                        </span>
 
                         {% if product.discount_price %}
                             <span class="sd-prod-original">
-                                ₹{{ product.price|floatformat:0 }}
+                                ₹{{ product.loka_price|floatformat:0 }}
                             </span>
                         {% endif %}
+
+                        <span class="sd-prod-price">
+                            ₹{{ product.customer_price|floatformat:0 }}
+                        </span>
+
                     </div>
 
                     {% if not product.is_available_now %}
@@ -84,7 +86,7 @@
             <div class="sd-product-card"
                  data-id="{{ product.id }}"
                  data-name="{{ product.name }}"
-                 data-price="{{ product.discount_price|default:product.price }}"
+                 data-price="{{ product.customer_price }}"
                  data-description="{{ product.description|default:'No description available' }}"
                  data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
                  data-available="{% if product.is_available_now %}true{% else %}false{% endif %}">
@@ -103,17 +105,18 @@
                     <div class="sd-prod-name">{{ product.name }}</div>
 
                     <div class="sd-prod-price-row">
-                        <span class="sd-prod-price">
-                            ₹{{ product.discount_price|default:product.price|floatformat:0 }}
-                        </span>
 
                         {% if product.discount_price %}
                             <span class="sd-prod-original">
-                                ₹{{ product.price|floatformat:0 }}
+                                ₹{{ product.loka_price|floatformat:0 }}
                             </span>
                         {% endif %}
-                    </div>
 
+                        <span class="sd-prod-price">
+                            ₹{{ product.customer_price|floatformat:0 }}
+                        </span>
+
+                    </div>
                     {% if not product.is_available_now %}
                         <div class="sd-prod-unavailable">
                             Unavailable now
@@ -171,7 +174,8 @@
             <div class="sd-product-card"
                  data-id="{{ product.id }}"
                  data-name="{{ product.name }}"
-                 data-price="{{ product.discount_price|default:product.price }}"
+                 data-price="{{ product.customer_price }}"
+            
                  data-description="{{ product.description|default:'No description available' }}"
                  data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
                  data-available="{% if product.is_available_now %}true{% else %}false{% endif %}">
@@ -190,15 +194,17 @@
                     <div class="sd-prod-name">{{ product.name }}</div>
 
                     <div class="sd-prod-price-row">
-                        <span class="sd-prod-price">
-                            ₹{{ product.discount_price|default:product.price|floatformat:0 }}
-                        </span>
 
                         {% if product.discount_price %}
                             <span class="sd-prod-original">
-                                ₹{{ product.price|floatformat:0 }}
+                                ₹{{ product.loka_price|floatformat:0 }}
                             </span>
                         {% endif %}
+
+                        <span class="sd-prod-price">
+                            ₹{{ product.customer_price|floatformat:0 }}
+                        </span>
+
                     </div>
 
                     {% if not product.is_available_now %}

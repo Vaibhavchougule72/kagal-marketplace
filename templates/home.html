@@ -699,7 +699,7 @@ justify-content:center;
         ">
         {% if popup_banner.product %}
 
-        ₹{{ popup_banner.product.discount_price|default:popup_banner.product.price }}
+        ₹{{ popup_banner.product.customer_price|floatformat:0 }}
 
         {% elif popup_banner.bundle %}
 

@@ -1495,12 +1495,12 @@ body{
     {% endif %}
 
     <div class="sd-store-meta">
-        {% with products|dictsort:"price"|first as cheapest %}
-        {% if cheapest %}
-        <div class="sd-meta-item">Starting <strong>&nbsp;₹{{ cheapest.price|floatformat:0 }}</strong></div>
+        {% if starting_price is not None %}
+        <div class="sd-meta-item">
+            Starting <strong>&nbsp;₹{{ starting_price|floatformat:0 }}</strong>
+        </div>
         <div class="sd-meta-divider"></div>
         {% endif %}
-        {% endwith %}
 
         {% if store.average_rating %}
         <div class="sd-meta-item">⭐ <strong>{{ store.average_rating }}</strong></div>
@@ -1562,9 +1562,9 @@ body{
                 <div class="sd-feat-name">{{ product.name }}</div>
                 <div class="sd-feat-bottom">
                     <div class="sd-feat-price">
-                        ₹{{ product.discount_price|default:product.price|floatformat:0 }}
+                        ₹{{ product.customer_price|floatformat:0 }}
                         {% if product.discount_price %}
-                            <s>₹{{ product.price|floatformat:0 }}</s>
+                            <s>₹{{ product.loka_price|floatformat:0 }}</s>
                         {% endif %}
                     </div>
                     {% if product.is_available_now %}

@@ -914,6 +914,20 @@ def store_detail(request, store_id):
     )
 
     # =========================
+    # STARTING PRICE
+    # =========================
+
+    starting_products = Product.objects.filter(
+        id__in=data["product_ids"],
+        is_active=True
+    )
+
+    starting_price = min(
+        (p.customer_price for p in starting_products),
+        default=None
+    )
+
+    # =========================
     # SUBCATEGORY NAVIGATION
     # =========================
     store_subcategories = SubCategory.objects.filter(
@@ -996,44 +1010,65 @@ def store_detail(request, store_id):
         )
 
     # =========================
-    # PRICE FILTER
+    # PRICE FILTER & SORTING
+    # Use customer_price instead of original price
     # =========================
+
+    products = list(products)
+
+    # Minimum price filter
     if min_price:
-        products = products.filter(
-            price__gte=min_price
-        )
+        try:
+            min_value = Decimal(str(min_price))
+            products = [
+                p for p in products
+                if p.customer_price >= min_value
+            ]
+        except (ValueError, TypeError):
+            pass
 
+    # Maximum price filter
     if max_price:
-        products = products.filter(
-            price__lte=max_price
-        )
+        try:
+            max_value = Decimal(str(max_price))
+            products = [
+                p for p in products
+                if p.customer_price <= max_value
+            ]
+        except (ValueError, TypeError):
+            pass
 
-    # =========================
-    # SORTING
-    # =========================
+    # Sorting
     if sort == "price_low":
-        products = products.order_by("price")
+        products.sort(key=lambda p: p.customer_price)
 
     elif sort == "price_high":
-        products = products.order_by("-price")
+        products.sort(
+            key=lambda p: p.customer_price,
+            reverse=True
+        )
 
     elif sort == "newest":
-        products = products.order_by("-id")
+        products.sort(key=lambda p: p.id, reverse=True)
 
     else:
-        products = products.order_by("-id")
-
-    for product in products:
-        product.available_now = product.is_available_now()
+        products.sort(key=lambda p: p.id, reverse=True)
 
     # =========================
     # VEG / NON-VEG GROUPS
     # =========================
-    veg_products = products.filter(food_type="VEG")
-    non_veg_products = products.filter(food_type="NON_VEG")
-    other_products = products.filter(
-        Q(food_type__isnull=True) | Q(food_type="")
-    )
+    veg_products = [
+        p for p in products if p.food_type == "VEG"
+    ]
+
+    non_veg_products = [
+        p for p in products if p.food_type == "NON_VEG"
+    ]
+
+    other_products = [
+        p for p in products
+        if not p.food_type
+    ]
 
     bundles = Bundle.objects.filter(
         id__in=data["bundle_ids"],
@@ -1073,6 +1108,7 @@ def store_detail(request, store_id):
         "selected_sort": sort,
         "min_price": min_price,
         "max_price": max_price,
+        "starting_price": starting_price,
         "show_navbar": False,
         "simple_navbar": False,
         "show_floating_cart": True
@@ -1373,14 +1409,6 @@ def add_to_cart(request, product_id):
     if product_id in cart['items']:
         cart['items'][product_id]['quantity'] += qty
     else:
-        # ✅ Use discount if available
-        source = request.GET.get("source", "normal")
-
-        # ✅ Apply discount ONLY for homepage
-        if source == "home" and product.discount_price:
-            final_price = product.discount_price
-        else:
-            final_price = product.price
 
         cart['items'][product_id] = {
             'name': product.name,
@@ -1589,8 +1617,11 @@ def view_cart(request):
                 subtotal += line_total
 
                 # 🔥 SAVINGS CALCULATION
-                if product.discount_price:
-                    total_savings += (original_price - final_price) * qty
+                # Store discount only — exclude LOKA Extra
+                if product.discount_price is not None:
+                    total_savings += (
+                        product.loka_price - final_price
+                    ) * qty
 
 
 
@@ -1883,10 +1914,15 @@ def checkout(request):
             items.append({
                 "name": product.name,
                 "price": customer_price,
+                "loka_price": product.loka_price,
                 "store_price": store_price,
                 "loka_extra": loka_extra,
                 "original_price": product.price,
-                "discount_amount": product.price - store_price,
+
+                "discount_amount": (
+                    product.loka_price - customer_price
+                ),
+
                 "quantity": qty,
                 "subtotal": customer_price * qty,
             })
@@ -2601,21 +2637,21 @@ def checkout(request):
                                     product=product,
                                     quantity=qty,
 
-                                    # Customer actually pays
+                                    # Actual amount customer pays
                                     price=customer_price,
 
-                                    # Actual store selling price
+                                    # Original store selling price after store discount
                                     store_price=store_price,
 
-                                    # LOKA's automatic extra
+                                    # LOKA Extra
                                     loka_extra=loka_extra,
 
-                                    # Original product price before store discount
+                                    # Original store price
                                     original_price=product.price,
 
-                                    # Store discount only — NOT LOKA Extra
+                                    # Discount applied to LOKA price
                                     discount_amount=(
-                                        product.price - store_price
+                                        product.loka_price - customer_price
                                     )
                                 )
 
@@ -2734,11 +2770,13 @@ def checkout(request):
                         customer_price = product.customer_price
 
                         cart_item["price"] = customer_price
+                        cart_item["loka_price"] = product.loka_price
                         cart_item["store_price"] = store_price
                         cart_item["loka_extra"] = loka_extra
                         cart_item["original_price"] = product.price
+
                         cart_item["discount_amount"] = (
-                            product.price - store_price
+                            product.loka_price - customer_price
                         )
 
                     # -------------------------

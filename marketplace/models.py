@@ -9,6 +9,7 @@ from firebase_admin import messaging
 import uuid
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
+from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 
 class Category(models.Model):
     name = models.CharField(max_length=200)
@@ -229,35 +230,61 @@ class Product(models.Model):
 
     @property
     def loka_extra(self):
-        """
-        Automatically calculated LOKA Extra.
+        original_price = Decimal(str(self.price))
 
-        < ₹100       → ₹5
-        ₹100–₹200    → ₹10
-        ₹201–₹300    → ₹15
-        > ₹300       → ₹20
-        """
-        store_price = Decimal(str(self.effective_store_price))
-
-        if store_price < Decimal("100"):
+        if original_price <= Decimal("50"):
             return Decimal("0.00")
 
-        elif store_price <= Decimal("200"):
-            return Decimal("0.00")
+        calculated_price = (
+            original_price * Decimal("1.10")
+        ).to_integral_value(rounding=ROUND_CEILING)
 
-        elif store_price <= Decimal("300"):
-            return Decimal("0.00")
+        # Attractive endings: 5 and 9
+        base = (int(calculated_price) // 10) * 10
 
-        return Decimal("00.00")
+        candidates = [
+            base + 5,
+            base + 9,
+            base + 15,
+            base + 19,
+        ]
+
+        final_loka_price = min(
+            price for price in candidates
+            if price >= calculated_price
+        )
+
+        return Decimal(final_loka_price) - original_price
+
+
+    @property
+    def loka_price(self):
+        """Price after adding LOKA Extra, before discount."""
+        return Decimal(str(self.price)) + self.loka_extra
+
 
     @property
     def customer_price(self):
         """
-        Final price displayed/charged to the customer.
+        Apply the store discount percentage to LOKA price.
+        Round the final price to the nearest whole rupee.
         """
-        return (
-            Decimal(str(self.effective_store_price))
-            + self.loka_extra
+        original_price = Decimal(str(self.price))
+        loka_price = self.loka_price
+
+        if self.discount_price is not None and original_price > 0:
+            discount_ratio = (
+                Decimal(str(self.discount_price)) / original_price
+            )
+
+            discounted_price = loka_price * discount_ratio
+
+        else:
+            discounted_price = loka_price
+
+        return discounted_price.quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP
         )
     
     hero_priority = models.IntegerField(default=0)
