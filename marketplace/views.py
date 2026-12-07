@@ -7797,7 +7797,7 @@ def debug_view(view_func):
 def income_expense_dashboard(request):
 
     DASHBOARD_START_DATE = date(2026, 12, 1)
-    PREVIOUS_REMAINING = Decimal("25000.00")
+    PREVIOUS_REMAINING = Decimal("23000.00")
 
     orders = Order.objects.exclude(
         status="CANCELLED"
