@@ -34,6 +34,50 @@
 
 </form>
 
+<div class="col-md-6">
+    <div class="card p-3">
+        <h6>Previous Remaining</h6>
+        <h3 class="text-success">
+            ₹{{ previous_remaining|floatformat:2 }}
+        </h3>
+        <small class="text-muted">
+            Opening balance as of 1 December 2026
+        </small>
+    </div>
+</div>
+
+<!-- TURNOVER & PAYMENT GATEWAY -->
+
+<h4 class="mb-3">Sales & Payment Charges</h4>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6>Total Turnover</h6>
+            <h3 class="text-primary">
+                ₹{{ total_turnover|floatformat:2 }}
+            </h3>
+            <small class="text-muted">
+                Total product sales including LOKA Extra
+            </small>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6>Payment Gateway Fee (2.5%)</h6>
+            <h3 class="text-danger">
+                ₹{{ payment_gateway_fee|floatformat:2 }}
+            </h3>
+            <small class="text-muted">
+                Automatically calculated on total turnover
+            </small>
+        </div>
+    </div>
+
+</div>
+
 
 <!-- INCOME BREAKDOWN -->
 

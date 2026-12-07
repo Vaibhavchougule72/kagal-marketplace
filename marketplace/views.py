@@ -7796,6 +7796,9 @@ def debug_view(view_func):
 @debug_view
 def income_expense_dashboard(request):
 
+    DASHBOARD_START_DATE = date(2026, 12, 1)
+    PREVIOUS_REMAINING = Decimal("25000.00")
+
     orders = Order.objects.exclude(
         status="CANCELLED"
     ).prefetch_related("items")
@@ -7808,21 +7811,22 @@ def income_expense_dashboard(request):
     # DATE FILTER
     # =========================
 
-    start_date = request.GET.get("start_date")
+    start_date = "2026-12-01"
     end_date = request.GET.get("end_date")
 
-    if start_date:
-        orders = orders.filter(
-            created_at__date__gte=start_date
-        )
-        expenses = expenses.filter(
-            created_at__date__gte=start_date
-        )
+    orders = orders.filter(
+        created_at__date__gte=DASHBOARD_START_DATE
+    )
+
+    expenses = expenses.filter(
+        created_at__date__gte=DASHBOARD_START_DATE
+    )
 
     if end_date:
         orders = orders.filter(
             created_at__date__lte=end_date
         )
+
         expenses = expenses.filter(
             created_at__date__lte=end_date
         )
@@ -7872,6 +7876,26 @@ def income_expense_dashboard(request):
                 loka_extra * quantity
             )
 
+        # =========================
+        # TOTAL TURNOVER
+        # =========================
+
+        total_turnover = sum(
+            (
+                Decimal(str(order.subtotal or 0))
+                for order in orders
+            ),
+            Decimal("0.00")
+        )
+
+        # =========================
+        # PAYMENT GATEWAY EXPENSE
+        # =========================
+
+        payment_gateway_fee = (
+            total_turnover * Decimal("2.5")
+        ) / Decimal("100")
+
         total_store_sales += order_store_sales
         total_loka_extra += order_loka_extra
 
@@ -7909,7 +7933,7 @@ def income_expense_dashboard(request):
     # EXPENSES
     # =========================
 
-    total_expense = sum(
+    manual_expense = sum(
         (
             Decimal(str(e.amount or 0))
             for e in expenses
@@ -7917,11 +7941,30 @@ def income_expense_dashboard(request):
         Decimal("0.00")
     )
 
+    total_expense = (
+        manual_expense + payment_gateway_fee
+    )
+
+    # =========================
+    # TOTAL LOKA INCOME
+    # =========================
+
+    total_earned = (
+        total_loka_extra
+        + total_commission
+        + total_delivery_fee
+        + total_handling_fee
+    )
+
     # =========================
     # REMAINING PROFIT
     # =========================
 
-    remaining = total_earned - total_expense
+    remaining = (
+        PREVIOUS_REMAINING
+        + total_earned
+        - total_expense
+    )
 
     # =========================
     # ADD EXPENSE
@@ -7958,8 +8001,11 @@ def income_expense_dashboard(request):
             "total_handling_fee": total_handling_fee,
 
             "total_earned": total_earned,
+            "previous_remaining": PREVIOUS_REMAINING,
             "total_expense": total_expense,
             "remaining": remaining,
+            "total_turnover": total_turnover,
+            "payment_gateway_fee": payment_gateway_fee,
 
             "expenses": expenses,
             "start_date": start_date,
