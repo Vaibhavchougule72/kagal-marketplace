@@ -1189,13 +1189,14 @@ def category_stores(request, category_id):
     stores = list(
         Store.objects
         .filter(
-            category=category,
+            categories=category,
             is_visible=True
         )
         .annotate(
             min_price=Min("product__price"),
             total_products=Count("product")
         )
+        .distinct()
     )
 
     # ---------------------------------

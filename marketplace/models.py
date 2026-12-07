@@ -52,6 +52,12 @@ class SubCategory(models.Model):
 class Store(models.Model):
     name = models.CharField(max_length=200)
     category = models.ForeignKey("Category", on_delete=models.CASCADE)
+    # NEW: Multiple categories
+    categories = models.ManyToManyField(
+        "Category",
+        related_name="stores",
+        blank=True
+    )
     image = CloudinaryField('image', blank=True, null=True)
     description = models.TextField(blank=True)
 
@@ -228,33 +234,32 @@ class Product(models.Model):
         """
         return self.discount_price or self.price
 
+ 
     @property
     def loka_extra(self):
+        """
+        LOKA Extra based on fixed price slabs.
+        """
+
         original_price = Decimal(str(self.price))
 
         if original_price <= Decimal("50"):
             return Decimal("0.00")
 
-        calculated_price = (
-            original_price * Decimal("1.10")
-        ).to_integral_value(rounding=ROUND_CEILING)
+        elif original_price < Decimal("100"):
+            return Decimal("5.00")
 
-        # Attractive endings: 5 and 9
-        base = (int(calculated_price) // 10) * 10
+        elif original_price < Decimal("200"):
+            return Decimal("10.00")
 
-        candidates = [
-            base + 5,
-            base + 9,
-            base + 15,
-            base + 19,
-        ]
+        elif original_price < Decimal("300"):
+            return Decimal("20.00")
 
-        final_loka_price = min(
-            price for price in candidates
-            if price >= calculated_price
-        )
+        elif original_price < Decimal("400"):
+            return Decimal("30.00")
 
-        return Decimal(final_loka_price) - original_price
+        else:
+            return Decimal("40.00")
 
 
     @property
