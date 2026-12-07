@@ -5236,14 +5236,26 @@ def generate_store_pdf(request, order_id):
 
     data = [["Product", "Qty", "Price"]]
 
+    store_subtotal = Decimal("0.00")
+
     for item in order.items.all():
+
+        store_price = (
+            item.store_price
+            if item.store_price is not None
+            else item.price
+        )
+
+        item_total = Decimal(str(store_price)) * item.quantity
+        store_subtotal += item_total
+
         data.append([
             item.product.name if item.product else item.bundle_name,
             str(item.quantity),
-            f"₹{item.original_price or item.price}"
+            f"₹{store_price}"
         ])
 
-    data.append(["", "Total:", f"₹{order.subtotal}"])
+    data.append(["", "Total:", f"₹{store_subtotal}"])
 
     table = Table(data, colWidths=[3 * inch, 1 * inch, 1 * inch])
     table.setStyle(TableStyle([
@@ -7786,7 +7798,7 @@ def income_expense_dashboard(request):
 
     orders = Order.objects.exclude(
         status="CANCELLED"
-    )
+    ).prefetch_related("items")
 
     expenses = Expense.objects.all().order_by(
         "-created_at"
@@ -7799,63 +7811,117 @@ def income_expense_dashboard(request):
     start_date = request.GET.get("start_date")
     end_date = request.GET.get("end_date")
 
-    if start_date and end_date:
-
+    if start_date:
         orders = orders.filter(
-            created_at__date__range=[
-                start_date,
-                end_date
-            ]
+            created_at__date__gte=start_date
         )
-
         expenses = expenses.filter(
-            created_at__date__range=[
-                start_date,
-                end_date
-            ]
+            created_at__date__gte=start_date
+        )
+
+    if end_date:
+        orders = orders.filter(
+            created_at__date__lte=end_date
+        )
+        expenses = expenses.filter(
+            created_at__date__lte=end_date
         )
 
     # =========================
-    # TOTALS
+    # INCOME TOTALS
     # =========================
 
-    total_sales = sum(
-        o.subtotal for o in orders
-    )
-
-    total_delivery_fee = sum(
-        o.delivery_fee for o in orders
-    )
-
-    total_handling_fee = sum(
-        o.handling_fee for o in orders
-    )
-
-    total_commission = 0
+    total_store_sales = Decimal("0.00")
+    total_loka_extra = Decimal("0.00")
+    total_commission = Decimal("0.00")
+    total_delivery_fee = Decimal("0.00")
+    total_handling_fee = Decimal("0.00")
 
     for order in orders:
 
+        order_store_sales = Decimal("0.00")
+        order_loka_extra = Decimal("0.00")
+
+        for item in order.items.all():
+
+            quantity = item.quantity or 0
+
+            # Actual store selling price
+            store_price = (
+                item.store_price
+                if item.store_price is not None
+                else (
+                    item.original_price
+                    if item.original_price is not None
+                    else item.price
+                )
+            )
+
+            store_price = Decimal(str(store_price or 0))
+
+            order_store_sales += (
+                store_price * quantity
+            )
+
+            # LOKA Extra
+            loka_extra = Decimal(
+                str(getattr(item, "loka_extra", 0) or 0)
+            )
+
+            order_loka_extra += (
+                loka_extra * quantity
+            )
+
+        total_store_sales += order_store_sales
+        total_loka_extra += order_loka_extra
+
+        # Commission on actual store selling prices
         if order.store:
 
-            total_commission += (
-                order.subtotal *
-                order.commission_percent
-            ) / 100
+            commission_percent = Decimal(
+                str(order.commission_percent or 0)
+            )
 
-    total_expense = sum(
-        e.amount for e in expenses
-    )
+            total_commission += (
+                order_store_sales * commission_percent
+            ) / Decimal("100")
+
+        total_delivery_fee += Decimal(
+            str(order.delivery_fee or 0)
+        )
+
+        total_handling_fee += Decimal(
+            str(order.handling_fee or 0)
+        )
+
+    # =========================
+    # TOTAL LOKA INCOME
+    # =========================
 
     total_earned = (
-        total_delivery_fee +
-        total_handling_fee +
-        total_commission
+        total_loka_extra
+        + total_commission
+        + total_delivery_fee
+        + total_handling_fee
     )
 
-    remaining = (
-        total_earned -
-        total_expense
+    # =========================
+    # EXPENSES
+    # =========================
+
+    total_expense = sum(
+        (
+            Decimal(str(e.amount or 0))
+            for e in expenses
+        ),
+        Decimal("0.00")
     )
+
+    # =========================
+    # REMAINING PROFIT
+    # =========================
+
+    remaining = total_earned - total_expense
 
     # =========================
     # ADD EXPENSE
@@ -7868,16 +7934,13 @@ def income_expense_dashboard(request):
         payment_method = request.POST.get(
             "payment_method"
         )
-
         notes = request.POST.get("notes")
 
         Expense.objects.create(
-
             reason=reason,
             amount=amount,
             payment_method=payment_method,
             notes=notes
-
         )
 
         return redirect(
@@ -7888,21 +7951,23 @@ def income_expense_dashboard(request):
         request,
         "income_expense_dashboard.html",
         {
-
-            "total_sales": total_sales,
+            "total_store_sales": total_store_sales,
+            "total_loka_extra": total_loka_extra,
+            "total_commission": total_commission,
             "total_delivery_fee": total_delivery_fee,
             "total_handling_fee": total_handling_fee,
-            "total_commission": total_commission,
-            "total_expense": total_expense,
+
             "total_earned": total_earned,
+            "total_expense": total_expense,
             "remaining": remaining,
+
             "expenses": expenses,
             "start_date": start_date,
             "end_date": end_date,
+
             "simple_navbar": True,
             "show_navbar": False,
             "show_floating_cart": False
-
         }
     )
 
@@ -7958,21 +8023,58 @@ def store_orders_dashboard(request):
 
     total_orders = orders.count()
 
-    total_sales = (
-        orders.aggregate(
-            total=Sum("subtotal")
-        )["total"]
-        or 0
-    )
+    total_sales = Decimal("0.00")
+    platform_fee = Decimal("0.00")
 
-    platform_fee = 0
+    all_orders = []
+    serial = 1
 
-    for order in orders:
+    for order in orders.prefetch_related("items").order_by("accepted_at"):
 
-        platform_fee += (
-            order.subtotal *
-            order.commission_percent
-        ) / 100
+        order_original_subtotal = Decimal("0.00")
+        items = []
+
+        for item in order.items.all():
+
+            original_price = (
+                item.original_price
+                if item.original_price is not None
+                else (
+                    item.store_price
+                    if item.store_price is not None
+                    else item.price
+                )
+            )
+
+            original_price = Decimal(str(original_price))
+
+            order_original_subtotal += (
+                original_price * item.quantity
+            )
+
+            items.append(
+                f"{item.display_name} x {item.quantity}"
+            )
+
+        commission_rate = Decimal(
+            str(order.commission_percent or 0)
+        )
+
+        order_platform_fee = (
+            order_original_subtotal * commission_rate
+        ) / Decimal("100")
+
+        total_sales += order_original_subtotal
+        platform_fee += order_platform_fee
+
+        all_orders.append({
+            "serial": serial,
+            "date": order.accepted_at,
+            "items": ", ".join(items),
+            "subtotal": order_original_subtotal
+        })
+
+        serial += 1
 
     store_income = total_sales - platform_fee
 
@@ -7980,32 +8082,6 @@ def store_orders_dashboard(request):
 
     if selected_store:
         commission_percent = selected_store.commission_percent
-
-
-    store_income = total_sales - platform_fee
-
-    all_orders = []
-
-    serial = 1
-
-    for order in orders.order_by("accepted_at"):
-
-        items = []
-
-        for item in order.items.all():
-
-            items.append(
-                f"{item.display_name} x {item.quantity}"
-            )
-
-        all_orders.append({
-            "serial": serial,
-            "date": order.accepted_at,
-            "items": ", ".join(items),
-            "subtotal": order.subtotal
-        })
-
-        serial += 1
 
     return render(
         request,
@@ -8088,26 +8164,49 @@ def store_orders_pdf(request):
     orders = orders.order_by("accepted_at")
 
     # =====================================
-    # KPI
+    # KPI — ORIGINAL STORE PRICES
     # =====================================
 
     total_orders = orders.count()
 
-    total_sales = (
-        orders.aggregate(
-            total=Sum("subtotal")
-        )["total"]
-        or 0
-    )
-
-    platform_fee = 0
+    total_sales = Decimal("0.00")
+    platform_fee = Decimal("0.00")
 
     for order in orders:
 
-        platform_fee += (
-            order.subtotal *
-            order.commission_percent
-        ) / 100
+        order_original_subtotal = Decimal("0.00")
+
+        for item in order.items.all():
+
+            # Original store price before store discount
+            original_price = (
+                item.original_price
+                if item.original_price is not None
+                else (
+                    item.store_price
+                    if item.store_price is not None
+                    else item.price
+                )
+            )
+
+            original_price = Decimal(str(original_price))
+
+            order_original_subtotal += (
+                original_price * item.quantity
+            )
+
+        # Save for use in the PDF order table
+        order.original_store_subtotal = order_original_subtotal
+
+        total_sales += order_original_subtotal
+
+        # Commission calculated on original store subtotal
+        order_platform_fee = (
+            order_original_subtotal *
+            Decimal(str(order.commission_percent or 0))
+        ) / Decimal("100")
+
+        platform_fee += order_platform_fee
 
     store_income = total_sales - platform_fee
 
@@ -8252,7 +8351,7 @@ def store_orders_pdf(request):
     ]]
 
     serial = 1
-    subtotal_total = 0
+    subtotal_total = Decimal("0.00")
 
     for order in orders:
 
@@ -8296,13 +8395,13 @@ def store_orders_pdf(request):
             ),
 
             Paragraph(
-                f"₹{order.subtotal}",
+                f"₹{order.original_store_subtotal:.2f}",
                 styles["Normal"]
             )
 
         ])
 
-        subtotal_total += order.subtotal
+        subtotal_total += order.original_store_subtotal
 
         serial += 1
 
@@ -12345,6 +12444,22 @@ def partner_dashboard(request):
 
     for order in filtered_orders:
 
+        order.store_subtotal = Decimal("0.00")
+
+        for item in order.items.all():
+
+            store_price = (
+                item.store_price
+                if item.store_price is not None
+                else item.price
+            )
+
+            order.store_subtotal += (
+                Decimal(str(store_price)) * item.quantity
+            )
+
+    for order in filtered_orders:
+
         # Order number must remain based on
         # that particular calendar day.
 
@@ -12505,37 +12620,37 @@ def partner_order_detail(request, order_id):
     )
 
     # --------------------------------------------------------
-    # PREPARE DISPLAY PRICE
-    #
-    # Existing orders may have OrderItem.price = 0.
-    # If that happens, use the current product customer price.
-    # New orders with a valid stored price continue using
-    # the stored order price.
+    # PREPARE STORE PRICE DISPLAY
     # --------------------------------------------------------
+
+    store_subtotal = Decimal("0.00")
 
     for item in order.items.all():
 
-        if item.price and item.price > 0:
+        store_price = (
+            item.store_price
+            if item.store_price is not None
+            else item.price
+        )
 
-            item.display_price = item.price
+        item.display_price = Decimal(str(store_price))
 
-        elif item.product:
-
-            item.display_price = item.product.customer_price
-
-        elif item.bundle:
-
-            item.display_price = item.bundle.price
-
-        else:
-
-            item.display_price = 0
-
-
-        # Total price for this item
         item.display_item_total = (
             item.display_price * item.quantity
         )
+
+        store_subtotal += item.display_item_total
+
+    order.store_subtotal = store_subtotal
+
+    # Calculate the store's daily order number
+    daily_order_count = Order.objects.filter(
+        store=store,
+        created_at__date=order.created_at.date(),
+        created_at__lt=order.created_at
+    ).count()
+
+    order.store_day_order_number = daily_order_count + 1
 
     return render(
         request,
@@ -13234,37 +13349,15 @@ def partner_summary(request):
     total_orders = orders.count()
 
     # -----------------------------
-    # TOTAL SALES
+    # TOTAL SALES + PLATFORM COMMISSION
     # -----------------------------
 
-    total_sales = (
-        orders.aggregate(
-            total=Sum("subtotal")
-        )["total"]
-        or Decimal("0")
-    )
+    total_sales = Decimal("0.00")
+    platform_commission = Decimal("0.00")
 
-    # -----------------------------
-    # AVERAGE ORDER VALUE
-    # -----------------------------
-
-    if total_orders:
-        aov = total_sales / Decimal(total_orders)
-    else:
-        aov = Decimal("0")
-
-    # -----------------------------
-    # PLATFORM COMMISSION
-    # -----------------------------
-
-    platform_commission = Decimal("0")
+    orders = orders.prefetch_related("items")
 
     for order in orders:
-
-        order_commission = (
-            Decimal(order.commission_percent or 0)
-            / Decimal("100")
-        )
 
         order_store_sales = Decimal("0.00")
 
@@ -13277,16 +13370,30 @@ def partner_summary(request):
             )
 
             order_store_sales += (
-                Decimal(store_price) * item.quantity
+                Decimal(str(store_price)) * item.quantity
             )
+
+        total_sales += order_store_sales
+
+        order_commission = (
+            Decimal(str(order.commission_percent or 0))
+            / Decimal("100")
+        )
 
         platform_commission += (
             order_store_sales * order_commission
         )
 
+    if total_orders:
+        aov = total_sales / Decimal(total_orders)
+    else:
+        aov = Decimal("0")
+
     commission_percent = (
         store.commission_percent or Decimal("0")
     )
+
+    store_income = total_sales - platform_commission
 
     # -----------------------------
     # STORE INCOME
