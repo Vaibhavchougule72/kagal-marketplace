@@ -844,6 +844,8 @@ class OrderItemInline(admin.TabularInline):
 
 def download_orders_csv(modeladmin, request, queryset):
 
+    from django.core.exceptions import FieldDoesNotExist
+
     response = HttpResponse(
         content_type="text/csv; charset=utf-8"
     )
@@ -856,15 +858,36 @@ def download_orders_csv(modeladmin, request, queryset):
 
     writer = csv.writer(response)
 
-    order_fields = [
-        field for field in Order._meta.concrete_fields
-    ]
+    # Get all Order model fields
+    order_fields = list(Order._meta.concrete_fields)
 
+    # Get all OrderItem fields except its Order foreign key
     item_fields = [
-        field for field in OrderItem._meta.concrete_fields
-        if field.name != "order"
+        field
+        for field in OrderItem._meta.concrete_fields
+        if not (
+            field.is_relation
+            and field.remote_field.model == Order
+        )
     ]
 
+    # Identify OrderItem -> Order relationship
+    order_fk = next(
+        (
+            field for field in OrderItem._meta.fields
+            if field.is_relation
+            and field.many_to_one
+            and field.remote_field.model == Order
+        ),
+        None
+    )
+
+    if order_fk is None:
+        raise FieldDoesNotExist(
+            "OrderItem model has no ForeignKey to Order."
+        )
+
+    # CSV headers
     headers = (
         [f"Order - {field.name}" for field in order_fields]
         + [f"Item - {field.name}" for field in item_fields]
@@ -872,43 +895,63 @@ def download_orders_csv(modeladmin, request, queryset):
 
     writer.writerow(headers)
 
-    order_fk = next(
-        field for field in OrderItem._meta.fields
-        if field.is_relation
-        and field.related_model == Order
-    )
+    # Only export orders selected in admin
+    orders = list(queryset.order_by("id"))
 
-    orders = queryset.prefetch_related(
-        "orderitem_set"
-    ).order_by("id")
+    order_ids = [order.pk for order in orders]
 
+    # Fetch all associated items in one query
+    items = OrderItem.objects.filter(
+        **{f"{order_fk.name}__in": order_ids}
+    ).order_by(order_fk.attname, "pk")
+
+    # Group items by order ID
+    items_by_order = {}
+
+    for item in items:
+        order_id = getattr(item, order_fk.attname)
+
+        items_by_order.setdefault(order_id, []).append(item)
+
+    # Generate CSV rows
     for order in orders:
 
-        items = OrderItem.objects.filter(
-            **{order_fk.name: order}
-        )
+        order_values = []
 
-        for item in items:
+        for field in order_fields:
 
-            row = []
+            value = getattr(order, field.name)
 
-            for field in order_fields:
-                value = getattr(order, field.name)
+            if field.is_relation and value is not None:
+                value = str(value)
 
-                if field.is_relation and value is not None:
-                    value = str(value)
+            order_values.append(
+                value if value is not None else ""
+            )
 
-                row.append(value if value is not None else "")
+        order_items = items_by_order.get(order.pk, [])
+
+        # Preserve orders even if they have no items
+        if not order_items:
+            writer.writerow(order_values + [""] * len(item_fields))
+            continue
+
+        for item in order_items:
+
+            item_values = []
 
             for field in item_fields:
+
                 value = getattr(item, field.name)
 
                 if field.is_relation and value is not None:
                     value = str(value)
 
-                row.append(value if value is not None else "")
+                item_values.append(
+                    value if value is not None else ""
+                )
 
-            writer.writerow(row)
+            writer.writerow(order_values + item_values)
 
     return response
 
