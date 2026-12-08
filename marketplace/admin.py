@@ -842,11 +842,87 @@ class OrderItemInline(admin.TabularInline):
         "discount_amount",
     )
 
+def download_orders_csv(modeladmin, request, queryset):
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8"
+    )
+
+    response.write("\ufeff")
+
+    response["Content-Disposition"] = (
+        'attachment; filename="loka_all_orders.csv"'
+    )
+
+    writer = csv.writer(response)
+
+    order_fields = [
+        field for field in Order._meta.concrete_fields
+    ]
+
+    item_fields = [
+        field for field in OrderItem._meta.concrete_fields
+        if field.name != "order"
+    ]
+
+    headers = (
+        [f"Order - {field.name}" for field in order_fields]
+        + [f"Item - {field.name}" for field in item_fields]
+    )
+
+    writer.writerow(headers)
+
+    order_fk = next(
+        field for field in OrderItem._meta.fields
+        if field.is_relation
+        and field.related_model == Order
+    )
+
+    orders = queryset.prefetch_related(
+        "orderitem_set"
+    ).order_by("id")
+
+    for order in orders:
+
+        items = OrderItem.objects.filter(
+            **{order_fk.name: order}
+        )
+
+        for item in items:
+
+            row = []
+
+            for field in order_fields:
+                value = getattr(order, field.name)
+
+                if field.is_relation and value is not None:
+                    value = str(value)
+
+                row.append(value if value is not None else "")
+
+            for field in item_fields:
+                value = getattr(item, field.name)
+
+                if field.is_relation and value is not None:
+                    value = str(value)
+
+                row.append(value if value is not None else "")
+
+            writer.writerow(row)
+
+    return response
+
+
+download_orders_csv.short_description = (
+    "Download selected orders (CSV)"
+)
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
 
     actions = [
-        download_customer_csv
+        download_customer_csv,
+        download_orders_csv,
     ]
 
     inlines = [OrderItemInline]
