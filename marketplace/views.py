@@ -931,11 +931,14 @@ def store_detail(request, store_id):
     # SUBCATEGORY NAVIGATION
     # =========================
     store_subcategories = SubCategory.objects.filter(
-        category=store.category,
         is_active=True,
         products__store=store,
         products__is_active=True,
-    ).distinct().order_by("priority", "name")
+    ).distinct().order_by(
+        "category__name",
+        "priority",
+        "name"
+    )
 
     selected_subcategory = request.GET.get("subcategory", "")
 
@@ -1338,9 +1341,10 @@ def category_products(request, category_id):
 
     # 🔥 STORE LIST FOR FILTER
     stores = Store.objects.filter(
-        category=category,
-        is_visible=True
-    )
+        categories=category,
+        is_visible=True,
+        product__category=category
+    ).distinct()
 
     return render(request, 'category_products.html', {
         'category': category,

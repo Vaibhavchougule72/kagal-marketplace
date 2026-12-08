@@ -350,6 +350,7 @@ class StoreAdmin(admin.ModelAdmin):
     list_display = (
         "name",
         "category",
+        "assigned_categories",
         "category_priority",
         "commission_percent",
         "is_visible",
@@ -364,8 +365,12 @@ class StoreAdmin(admin.ModelAdmin):
         "is_visible",
     )
 
+    # Allows admins to select multiple customer-facing categories.
+    filter_horizontal = ("categories",)
+
     list_filter = (
         "category",
+        "categories",
         "is_visible",
         "admin_closed",
         "partner_closed",
@@ -373,6 +378,7 @@ class StoreAdmin(admin.ModelAdmin):
 
     search_fields = (
         "name",
+        "categories__name",
     )
 
     ordering = (
@@ -385,6 +391,15 @@ class StoreAdmin(admin.ModelAdmin):
         StoreTimingInline,
         StoreHolidayInline,
     ]
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset.select_related("category").prefetch_related("categories")
+
+    @admin.display(description="Customer-facing categories")
+    def assigned_categories(self, obj):
+        names = [category.name for category in obj.categories.all()]
+        return ", ".join(names) if names else "—"
 
     # ==========================================
     # CUSTOM ADMIN URLS
