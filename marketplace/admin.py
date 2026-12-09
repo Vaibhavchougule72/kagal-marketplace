@@ -341,9 +341,65 @@ from django.views.decorators.http import require_POST
 
 from .models import Store
 
+class StoreAdminForm(forms.ModelForm):
 
+    class Meta:
+        model = Store
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        category_field = self.add_prefix("categories")
+
+        if self.is_bound:
+            selected_categories = self.data.getlist(category_field)
+        elif self.instance and self.instance.pk:
+            selected_categories = list(
+                self.instance.categories.values_list("pk", flat=True)
+            )
+        else:
+            selected_categories = []
+
+        self.fields["subcategories"].queryset = (
+            SubCategory.objects.filter(
+                is_active=True
+            )
+            .select_related("category")
+            .order_by("category__name", "priority", "name")
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        categories = cleaned_data.get("categories")
+        subcategories = cleaned_data.get("subcategories")
+
+        if categories is not None and subcategories is not None:
+
+            selected_category_ids = set(
+                categories.values_list("pk", flat=True)
+            )
+
+            invalid = [
+                sub.name
+                for sub in subcategories
+                if sub.category_id not in selected_category_ids
+            ]
+
+            if invalid:
+                self.add_error(
+                    "subcategories",
+                    "These subcategories do not belong to the "
+                    "selected categories: " + ", ".join(invalid)
+                )
+
+        return cleaned_data
+    
 @admin.register(Store)
 class StoreAdmin(admin.ModelAdmin):
+
+    form = StoreAdminForm
 
     change_list_template = "admin/store_change_list.html"
 
@@ -351,6 +407,7 @@ class StoreAdmin(admin.ModelAdmin):
         "name",
         "category",
         "assigned_categories",
+        "assigned_subcategories",
         "category_priority",
         "commission_percent",
         "is_visible",
@@ -365,12 +422,15 @@ class StoreAdmin(admin.ModelAdmin):
         "is_visible",
     )
 
+    
+
     # Allows admins to select multiple customer-facing categories.
-    filter_horizontal = ("categories",)
+    filter_horizontal = ("categories", "subcategories")
 
     list_filter = (
         "category",
         "categories",
+        "subcategories",
         "is_visible",
         "admin_closed",
         "partner_closed",
@@ -379,6 +439,7 @@ class StoreAdmin(admin.ModelAdmin):
     search_fields = (
         "name",
         "categories__name",
+        "subcategories__name",
     )
 
     ordering = (
@@ -394,8 +455,23 @@ class StoreAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
-        return queryset.select_related("category").prefetch_related("categories")
 
+        return queryset.select_related(
+            "category"
+        ).prefetch_related(
+            "categories",
+            "subcategories",
+        ).distinct()
+
+    @admin.display(description="Offered subcategories")
+    def assigned_subcategories(self, obj):
+        names = [
+            subcategory.name
+            for subcategory in obj.subcategories.all()
+        ]
+
+        return ", ".join(names) if names else "—"
+    
     @admin.display(description="Customer-facing categories")
     def assigned_categories(self, obj):
         names = [category.name for category in obj.categories.all()]

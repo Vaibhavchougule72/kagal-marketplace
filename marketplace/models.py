@@ -58,6 +58,12 @@ class Store(models.Model):
         related_name="stores",
         blank=True
     )
+    subcategories = models.ManyToManyField(
+        "SubCategory",
+        related_name="stores",
+        blank=True,
+        help_text="Select the subcategories this store offers."
+    )
     image = CloudinaryField('image', blank=True, null=True)
     description = models.TextField(blank=True)
 

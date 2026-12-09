@@ -930,14 +930,15 @@ def store_detail(request, store_id):
     # =========================
     # SUBCATEGORY NAVIGATION
     # =========================
-    store_subcategories = SubCategory.objects.filter(
-        is_active=True,
-        products__store=store,
-        products__is_active=True,
-    ).distinct().order_by(
-        "category__name",
-        "priority",
-        "name"
+    store_subcategories = (
+        store.subcategories
+        .filter(is_active=True)
+        .select_related("category")
+        .order_by(
+            "category__name",
+            "priority",
+            "name"
+        )
     )
 
     selected_subcategory = request.GET.get("subcategory", "")
@@ -1189,6 +1190,8 @@ def category_stores(request, category_id):
         id=category_id
     )
 
+    from django.db.models import Min, Count, Q
+
     stores = list(
         Store.objects
         .filter(
@@ -1196,8 +1199,21 @@ def category_stores(request, category_id):
             is_visible=True
         )
         .annotate(
-            min_price=Min("product__price"),
-            total_products=Count("product")
+            min_price=Min(
+                "product__price",
+                filter=Q(
+                    product__category=category,
+                    product__is_active=True
+                )
+            ),
+            total_products=Count(
+                "product",
+                filter=Q(
+                    product__category=category,
+                    product__is_active=True
+                ),
+                distinct=True
+            )
         )
         .distinct()
     )
@@ -1311,9 +1327,16 @@ def category_products(request, category_id):
 
     products = Product.objects.filter(
         category=category,
-        store__is_visible=True
-    ).select_related('store').prefetch_related('store__timings')
-
+        store__categories=category,
+        store__is_visible=True,
+        is_active=True
+    ).select_related(
+        "store",
+        "category",
+        "subcategory"
+    ).prefetch_related(
+        "store__timings"
+    )
     # 🔍 SEARCH
     if query:
         products = products.filter(name__icontains=query)
@@ -13063,10 +13086,14 @@ def partner_product_edit(request, product_id):
     )
 
     # Active subcategories belonging to this product's category
-    subcategories = SubCategory.objects.filter(
-        category=product.category,
-        is_active=True
-    ).order_by("priority", "name")
+    subcategories = (
+        store.subcategories
+        .filter(
+            category=product.category,
+            is_active=True
+        )
+        .order_by("priority", "name")
+    )
 
     if request.method == "POST":
         # -----------------------------
@@ -13076,7 +13103,7 @@ def partner_product_edit(request, product_id):
 
         if subcategory_id:
             subcategory = get_object_or_404(
-                SubCategory,
+                store.subcategories,
                 id=subcategory_id,
                 category=product.category,
                 is_active=True
@@ -13182,12 +13209,19 @@ def partner_store_details(request):
                 Category,
                 id=category_id
             )
+
+            # Update primary/default category
             store.category = category
 
         if request.FILES.get("image"):
             store.image = request.FILES["image"]
 
         store.save()
+
+        # Ensure the new primary category is also assigned
+        # to the store's multiple customer-facing categories.
+        if category_id:
+            store.categories.add(category)
 
         # -----------------------------
         # STORE TIMINGS
@@ -13557,7 +13591,7 @@ def partner_product_add(request):
         description = request.POST.get("description", "").strip()
 
         category = get_object_or_404(
-            Category,
+            store.categories,
             id=category_id
         )
 
@@ -13571,7 +13605,7 @@ def partner_product_add(request):
 
         if subcategory_id:
             subcategory = get_object_or_404(
-                SubCategory,
+                store.subcategories,
                 id=subcategory_id,
                 category=category,
                 is_active=True
@@ -13606,14 +13640,17 @@ def partner_product_add(request):
         messages.success(request, "Product added successfully.")
         return redirect("partner_products")
 
-    categories = Category.objects.all().order_by("name")
+    categories = store.categories.all().order_by("name")
 
-    subcategories = SubCategory.objects.filter(
-        is_active=True
-    ).select_related("category").order_by(
-        "category__name",
-        "priority",
-        "name"
+    subcategories = (
+        store.subcategories
+        .filter(is_active=True)
+        .select_related("category")
+        .order_by(
+            "category__name",
+            "priority",
+            "name"
+        )
     )
 
     return render(
