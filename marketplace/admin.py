@@ -1179,15 +1179,26 @@ class OrderAdmin(admin.ModelAdmin):
         ]
         return custom_urls + urls
 
+    @admin.display(description="Download PDFs")
     def pdf_buttons(self, obj):
-        delivery_url = reverse("admin:order-delivery-pdf", args=[obj.id])
-        store_url = reverse("admin:order-store-pdf", args=[obj.id])
+        if not obj or not obj.pk:
+            return "Save the order first to generate PDFs."
+
+        delivery_url = reverse(
+            "admin:order-delivery-pdf",
+            args=[obj.pk]
+        )
+
+        store_url = reverse(
+            "admin:order-store-pdf",
+            args=[obj.pk]
+        )
 
         return format_html(
             '<a class="button" href="{}">Delivery PDF</a>&nbsp;'
             '<a class="button" href="{}">Store PDF</a>',
             delivery_url,
-            store_url,
+            store_url
         )
     
     def send_otp_button(self, obj):
