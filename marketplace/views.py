@@ -932,7 +932,13 @@ def store_detail(request, store_id):
     # =========================
     store_subcategories = (
         store.subcategories
-        .filter(is_active=True)
+        .filter(
+            is_active=True,
+            products__store=store,
+            products__is_active=True,
+            products__category_id=F("category_id")
+        )
+        .distinct()
         .select_related("category")
         .order_by(
             "category__name",
