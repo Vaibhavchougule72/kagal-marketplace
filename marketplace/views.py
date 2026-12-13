@@ -4119,8 +4119,9 @@ def search_products(request):
             products = Product.objects.select_related('store')\
                 .prefetch_related('store__timings')\
                 .filter(
-                    Q(name__icontains=query) |
-                    Q(store__name__icontains=query)
+                    name__icontains=query,
+                    is_active=True,
+                    store__is_visible=True
                 )
 
             # =========================
