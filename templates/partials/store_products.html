@@ -229,3 +229,83 @@
     </div>
 </div>
 {% endif %}
+
+<!-- ========================= -->
+<!-- UNAVAILABLE PRODUCTS -->
+<!-- ========================= -->
+
+{% if unavailable_products %}
+
+<div class="sd-food-section">
+
+    <h3 class="sd-food-section-title">
+        <span class="sd-food-indicator"></span>
+        Currently Unavailable
+    </h3>
+
+    <div class="sd-product-grid">
+
+        {% for product in unavailable_products %}
+
+        <div class="sd-product-card"
+             data-id="{{ product.id }}"
+             data-name="{{ product.name }}"
+             data-price="{{ product.customer_price }}"
+             data-description="{{ product.description|default:'No description available' }}"
+             data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
+             data-available="false">
+
+            <div class="sd-prod-img-wrap">
+
+                {% if product.image %}
+                    <img src="{{ product.image.url }}"
+                         alt="{{ product.name }}"
+                         loading="lazy">
+                {% else %}
+                    🍽️
+                {% endif %}
+
+            </div>
+
+            <div class="sd-prod-details">
+
+                <div class="sd-prod-name">
+                    {{ product.name }}
+                </div>
+
+                <div class="sd-prod-price-row">
+
+                    {% if product.discount_price %}
+                        <span class="sd-prod-original">
+                            ₹{{ product.loka_price|floatformat:0 }}
+                        </span>
+                    {% endif %}
+
+                    <span class="sd-prod-price">
+                        ₹{{ product.customer_price|floatformat:0 }}
+                    </span>
+
+                </div>
+
+                <div class="sd-prod-unavailable">
+                    Unavailable now
+                </div>
+
+            </div>
+
+            <button class="sd-add-btn"
+                    disabled
+                    aria-label="Unavailable"
+                    style="background:#d1d5db">
+                –
+            </button>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endif %}

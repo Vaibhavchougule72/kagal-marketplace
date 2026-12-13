@@ -1088,18 +1088,34 @@ def store_detail(request, store_id):
         products.sort(key=lambda p: p.id, reverse=True)
 
     # =========================
-    # VEG / NON-VEG GROUPS
+    # AVAILABLE / UNAVAILABLE PRODUCTS
     # =========================
+
+    available_products = [
+        p for p in products if p.is_available_now()
+    ]
+
+    unavailable_products = [
+        p for p in products if not p.is_available_now()
+    ]
+
+    # =========================
+    # VEG / NON-VEG GROUPS
+    # Available products only
+    # =========================
+
     veg_products = [
-        p for p in products if p.food_type == "VEG"
+        p for p in available_products
+        if p.food_type == "VEG"
     ]
 
     non_veg_products = [
-        p for p in products if p.food_type == "NON_VEG"
+        p for p in available_products
+        if p.food_type == "NON_VEG"
     ]
 
     other_products = [
-        p for p in products
+        p for p in available_products
         if not p.food_type
     ]
 
@@ -1108,16 +1124,20 @@ def store_detail(request, store_id):
         is_active=True
     )
 
-    featured_products = Product.objects.filter(
-        store=store,
-        category=selected_category,
-        is_active=True,
-        is_featured=True
-    ).order_by("-id")[:10]
+    featured_products = [
+        p for p in Product.objects.filter(
+            store=store,
+            category=selected_category,
+            is_active=True,
+            is_featured=True
+        ).order_by("-id")
+        if p.is_available_now()
+    ][:10]
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render(request, "partials/store_products.html", {
             "products": products,
+            "unavailable_products": unavailable_products,
             "veg_products": veg_products,
             "non_veg_products": non_veg_products,
             "other_products": other_products,
@@ -1130,6 +1150,7 @@ def store_detail(request, store_id):
         "selected_category": selected_category,
         "featured_products": featured_products,
         "products": products,
+        "unavailable_products": unavailable_products,
         "veg_products": veg_products,
         "non_veg_products": non_veg_products,
         "other_products": other_products,
