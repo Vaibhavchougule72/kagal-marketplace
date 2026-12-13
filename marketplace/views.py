@@ -914,12 +914,33 @@ def store_detail(request, store_id):
     )
 
     # =========================
+    # SELECTED STORE CATEGORY
+    # =========================
+
+    category_id = request.GET.get("category")
+
+    selected_category = None
+
+    if category_id:
+        try:
+            selected_category = store.categories.filter(
+                id=int(category_id)
+            ).first()
+        except (TypeError, ValueError):
+            selected_category = None
+
+    # Direct store visits use the primary category
+    if not selected_category:
+        selected_category = store.category
+
+    # =========================
     # STARTING PRICE
     # =========================
 
     starting_products = Product.objects.filter(
         id__in=data["product_ids"],
-        is_active=True
+        is_active=True,
+        category=selected_category
     )
 
     starting_price = min(
@@ -934,9 +955,10 @@ def store_detail(request, store_id):
         store.subcategories
         .filter(
             is_active=True,
+            category=selected_category,
             products__store=store,
             products__is_active=True,
-            products__category_id=F("category_id")
+            products__category=selected_category
         )
         .distinct()
         .select_related("category")
@@ -994,7 +1016,8 @@ def store_detail(request, store_id):
 
     products = Product.objects.filter(
         id__in=data["product_ids"],
-        is_active=True
+        is_active=True,
+        category=selected_category
     ).select_related(
         "category",
         "store",
@@ -1087,6 +1110,8 @@ def store_detail(request, store_id):
 
     featured_products = Product.objects.filter(
         store=store,
+        category=selected_category,
+        is_active=True,
         is_featured=True
     ).order_by("-id")[:10]
 
@@ -1102,6 +1127,7 @@ def store_detail(request, store_id):
 
     return render(request, "store_detail.html", {
         "store": store,
+        "selected_category": selected_category,
         "featured_products": featured_products,
         "products": products,
         "veg_products": veg_products,

@@ -452,7 +452,7 @@
 
     {% for store in stores %}
 
-    <a href="{% if store.is_open %}{% url 'store_detail' store.id %}{% else %}#{% endif %}"
+    <a href="{% if store.is_open %}{% url 'store_detail' store.id %}?category={{ category.id }}{% else %}#{% endif %}"
        class="cs-store-row {% if not store.is_open %}cs-disabled{% endif %}"
        data-open="{% if store.is_open %}1{% else %}0{% endif %}"
        data-name="{{ store.name|lower }}"
