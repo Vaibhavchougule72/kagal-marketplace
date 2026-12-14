@@ -844,7 +844,12 @@ def home(request):
             offer.store.home_offer = offer
             offer_store_map[store_id] = offer.store
 
-    offer_stores = list(offer_store_map.values())
+    # Show stores with active offers only when they are open
+    offer_stores = [
+        store
+        for store in offer_store_map.values()
+        if is_store_open_cached(store)
+    ]
 
     # =====================================================
     # 🔥 COMBOS (CACHE)
