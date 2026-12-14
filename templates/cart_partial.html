@@ -112,6 +112,53 @@
 
         </div>
 
+        <!-- STORE CART OFFER -->
+        {% if store_offer %}
+
+        <div class="store-offer-box mb-2">
+
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>🎉 {{ store_offer.title }}</strong>
+
+                <span class="offer-discount-badge">
+                    {{ store_offer.discount_percentage }}% OFF
+                </span>
+            </div>
+
+            {% if offer_unlocked %}
+
+                <p class="text-success mb-1 mt-2">
+                    🎉 Congratulations! Your {{ store_offer.discount_percentage }}% discount is unlocked.
+                </p>
+
+                <small>
+                    You saved ₹{{ offer_discount|floatformat:2 }}
+                </small>
+
+            {% else %}
+
+                <p class="mb-1 mt-2">
+                    Add ₹{{ offer_remaining|floatformat:0 }} more
+                    to unlock {{ store_offer.discount_percentage }}% OFF.
+                </p>
+
+                <div class="offer-progress-bg">
+                    <div class="offer-progress-fill"
+                        data-width="{{ offer_progress_percent|default:0 }}">
+                    </div>
+                </div>
+
+                <small class="text-muted">
+                    ₹{{ subtotal|floatformat:0 }} /
+                    ₹{{ store_offer.min_cart_value|floatformat:0 }}
+                </small>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
 
         <!-- ORDER PROGRESS -->
         <div class="order-progress-section mb-2">
@@ -356,6 +403,37 @@
     .checkout-summary button {
         min-height: 38px;
         font-size: 13px;
+    }
+
+    .store-offer-box {
+        background: #F0F8EC;
+        border: 1px solid #C9DFC2;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .offer-discount-badge {
+        background: #2D5A27;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+
+    .offer-progress-bg {
+        height: 6px;
+        background: #DCE8D8;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 7px 0 4px;
+    }
+
+    .offer-progress-fill {
+        height: 100%;
+        background: #2D5A27;
+        border-radius: 10px;
+        transition: width .3s ease;
     }
 
     </style>

@@ -386,6 +386,69 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+class StoreOffer(models.Model):
+
+    title = models.CharField(max_length=150)
+
+    store = models.ForeignKey(
+        Store,
+        on_delete=models.CASCADE,
+        related_name="offers"
+    )
+
+    discount_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[
+            MinValueValidator(0.01),
+            MaxValueValidator(100)
+        ]
+    )
+
+    min_cart_value = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)]
+    )
+
+    max_discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="Optional maximum discount amount."
+    )
+
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def clean(self):
+        super().clean()
+
+        if self.start_at and self.end_at:
+            if self.end_at <= self.start_at:
+                raise ValidationError({
+                    "end_at": "End time must be after start time."
+                })
+
+    def is_valid_now(self):
+        now = timezone.now()
+
+        return (
+            self.is_active
+            and self.start_at <= now <= self.end_at
+        )
+
+    def __str__(self):
+        return f"{self.title} - {self.store.name}"
 
 class Order(models.Model):
 
@@ -430,6 +493,13 @@ class Order(models.Model):
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2)
     handling_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    
+    store_offer_discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
+    
     loka_money_used = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -958,6 +1028,11 @@ class PendingOrder(models.Model):
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2)
     handling_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    store_offer_discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
     loka_money_used = models.DecimalField(
         max_digits=10,
         decimal_places=2,

@@ -20,7 +20,12 @@ from .models import CustomerAddress
 from django.views.decorators.http import require_GET
 from django.conf import settings
 from django.contrib import messages
-from .models import Category, SubCategory, Store, Product, Order, OrderItem, PendingOrder, CheckoutLead, Expense, AppUpdateSettings
+from .models import (
+    Category, SubCategory, Store, Product,
+    Order, OrderItem, PendingOrder,
+    CheckoutLead, Expense, AppUpdateSettings,
+    StoreOffer
+)
 from .cart import Cart
 from django.contrib.auth.models import User
 from .models import Bundle, StoreTiming
@@ -236,6 +241,97 @@ def get_cart_details(cart):
         subtotal += price * qty
 
     return subtotal
+
+def get_store_offer_details(store, subtotal):
+
+    now = timezone.now()
+
+    offers = list(
+        StoreOffer.objects.filter(
+            store=store,
+            is_active=True,
+            start_at__lte=now,
+            end_at__gte=now
+        ).order_by("min_cart_value", "-discount_percentage")
+    )
+
+    if not offers:
+        return {
+            "store_offer": None,
+            "offer_unlocked": False,
+            "offer_discount": Decimal("0.00"),
+            "offer_remaining": Decimal("0.00"),
+            "offer_progress_percent": 0,
+        }
+
+    eligible_offers = []
+
+    for offer in offers:
+
+        if subtotal >= offer.min_cart_value:
+
+            discount = (
+                subtotal * offer.discount_percentage
+            ) / Decimal("100")
+
+            if offer.max_discount is not None:
+                discount = min(
+                    discount,
+                    offer.max_discount
+                )
+
+            discount = min(discount, subtotal)
+
+            eligible_offers.append(
+                (offer, discount)
+            )
+
+    if eligible_offers:
+
+        offer, discount = max(
+            eligible_offers,
+            key=lambda item: item[1]
+        )
+
+        return {
+            "store_offer": offer,
+            "offer_unlocked": True,
+            "offer_discount": discount.quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            ),
+            "offer_remaining": Decimal("0.00"),
+            "offer_progress_percent": 100,
+        }
+
+    # Show the closest upcoming offer.
+    offer = min(
+        offers,
+        key=lambda item: item.min_cart_value
+    )
+
+    remaining = max(
+        Decimal("0.00"),
+        offer.min_cart_value - subtotal
+    )
+
+    progress = 0
+
+    if offer.min_cart_value > 0:
+        progress = min(
+            100,
+            float(
+                subtotal / offer.min_cart_value * 100
+            )
+        )
+
+    return {
+        "store_offer": offer,
+        "offer_unlocked": False,
+        "offer_discount": Decimal("0.00"),
+        "offer_remaining": remaining,
+        "offer_progress_percent": progress,
+    }
 
 def to_paise(amount):
     return int((Decimal(amount) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
@@ -1838,11 +1934,39 @@ def view_cart(request):
         customer_note = cart.get("customer_note", "")
 
         # =========================
+        # STORE CART OFFER
+        # =========================
+
+        offer_details = {
+            "store_offer": None,
+            "offer_unlocked": False,
+            "offer_discount": Decimal("0.00"),
+            "offer_remaining": Decimal("0.00"),
+            "offer_progress_percent": 0,
+        }
+
+        cart_store = None
+
+        if cart.get("store_id"):
+
+            cart_store = Store.objects.filter(
+                id=cart["store_id"]
+            ).first()
+
+        if cart_store and subtotal > 0:
+
+            offer_details = get_store_offer_details(
+                cart_store,
+                subtotal
+            )
+
+        # =========================
         # RESPONSE
         # =========================
         return render(request, 'cart_partial.html', {
             'items': items,
             'subtotal': subtotal,
+            **offer_details,
             'remaining_to_149': remaining_to_149,
             'cod_not_allowed': cod_not_allowed,
             'remaining_to_free_delivery': remaining_to_free_delivery,
@@ -2115,6 +2239,16 @@ def checkout(request):
                         break
 
     handling_fee = Decimal(5) if subtotal < 100 else Decimal(9)
+
+    # =========================
+    # STORE CART OFFER
+    # =========================
+
+    offer_details = get_store_offer_details(
+        store,
+        subtotal
+    )
+
     free_delivery_order = False
 
     customer_phone = request.session.get("customer_phone")
@@ -2151,6 +2285,7 @@ def checkout(request):
 
     context.update({
         "subtotal": subtotal,
+        **offer_details,
         "handling_fee": handling_fee,
         "upi_only_required": upi_only_required,
         "free_delivery_order": free_delivery_order,
@@ -2578,17 +2713,53 @@ def checkout(request):
                         context
                     )
 
-            # Prevent over discount
-            if discount > subtotal:
+            # =====================================
+            # STORE OFFER VS COUPON
+            # ONLY ONE DISCOUNT PER ORDER
+            # =====================================
 
-                discount = subtotal
+            store_offer_discount = Decimal("0.00")
+
+            current_offer_details = get_store_offer_details(
+                store,
+                subtotal
+            )
+
+            available_offer_discount = (
+                current_offer_details["offer_discount"]
+            )
+
+            # Prevent over-discounting
+            discount = min(discount, subtotal)
+
+            # Compare coupon and store offer
+            if available_offer_discount > discount:
+
+                # Store offer gives higher discount
+                store_offer_discount = available_offer_discount
+
+                # Coupon is not applied
+                discount = Decimal("0.00")
+                coupon = None
+                coupon_code = None
+
+            else:
+
+                # Coupon gives equal or higher discount
+                store_offer_discount = Decimal("0.00")
+
+            # Only one discount is applied
+            applied_discount = max(
+                discount,
+                store_offer_discount
+            )
 
             # FINAL TOTAL
             total_before_loka_money = (
                 subtotal
                 + delivery_fee
                 + handling_fee
-                - discount
+                - applied_discount
             ).quantize(
                 Decimal("1"),
                 rounding=ROUND_HALF_UP
@@ -2667,6 +2838,7 @@ def checkout(request):
                         delivery_fee=delivery_fee,
                         handling_fee=handling_fee,
                         discount=discount,
+                        store_offer_discount=store_offer_discount,
                         loka_money_used=loka_money_used,
                         coupon_code=coupon_code,
                         total=total,
@@ -2912,6 +3084,7 @@ def checkout(request):
                     delivery_fee=delivery_fee,
                     handling_fee=handling_fee,
                     discount=discount,
+                    store_offer_discount=store_offer_discount,
                     loka_money_used=loka_money_used,
 
                     coupon_code=coupon_code,
@@ -3193,6 +3366,7 @@ def razorpay_webhook(request):
                 delivery_fee=pending.delivery_fee,
                 handling_fee=pending.handling_fee,
                 discount=pending.discount,
+                store_offer_discount=pending.store_offer_discount,
                 loka_money_used=pending.loka_money_used,
                 coupon_code=pending.coupon_code,
                 total=pending.total,
@@ -3558,6 +3732,7 @@ logger = logging.getLogger(__name__)
                         delivery_fee=pending.delivery_fee,
                         handling_fee=getattr(pending, "handling_fee", 0),
                         discount=pending.discount,
+                        store_offer_discount=pending.store_offer_discount,
                         coupon_code=pending.coupon_code,
                         total=pending.total,
                         payment_method="COD",
@@ -4242,8 +4417,24 @@ def search_products(request):
 
         stores = Store.objects.all()
 
+        # =========================================
+        # PRODUCT AVAILABILITY
+        # =========================================
+
         for product in products:
+
             product.available_now = product.is_available_now()
+
+        # =========================================
+        # AVAILABLE PRODUCTS FIRST
+        # UNAVAILABLE PRODUCTS AT BOTTOM
+        # =========================================
+
+        products.sort(
+            key=lambda p: not (
+                p.open_status and p.available_now
+            )
+        )
 
         return render(request, 'search_results.html', {
             'query': query,

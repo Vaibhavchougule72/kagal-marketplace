@@ -1060,7 +1060,16 @@
           <div class="co-sum-row"><span>{% trans "Subtotal" %}</span><span>₹{{ subtotal }}</span></div>
           <div class="co-sum-row"><span>{% trans "Delivery fee" %}</span><span id="deliveryFee">{% if initial_delivery_fee is not None %}{% if initial_delivery_fee == 0 %}FREE 🎉{% else %}₹{{ initial_delivery_fee|floatformat:"0" }}{% endif %}{% else %}₹0{% endif %}</span></div>
           <div class="co-sum-row"><span>{% trans "Handling fee" %}</span><span>₹{{ handling_fee }}</span></div>
-          <div class="co-sum-row discount"><span>{% trans "Coupon discount" %}</span><span>— <span id="discount_amount">₹0</span></span></div>
+          <div class="co-sum-row discount" id="storeOfferRow"
+              {% if not store_offer %}style="display:none;"{% endif %}>
+              <span>🎉 Store Offer</span>
+              <span>− ₹<span id="storeOfferDiscountAmount">{{ offer_discount|default:0|floatformat:0 }}</span></span>
+          </div>
+
+          <div class="co-sum-row discount" id="couponDiscountRow">
+              <span>{% trans "Coupon discount" %}</span>
+              <span>− ₹<span id="discount_amount">0</span></span>
+          </div>
           <div class="co-sum-row discount" id="lokaMoneyRow" style="display:none;">
             <span>LOKA Money</span>
             <span>− ₹<span id="lokaMoneyAmount">0</span></span>
@@ -1129,8 +1138,16 @@ const HAS_SAVED = parseInt("{{ saved_addresses|length }}", 10) > 0;
 const EDIT_LAT  = "{{ edit_address.latitude|unlocalize|default:'' }}";
 const EDIT_LNG  = "{{ edit_address.longitude|unlocalize|default:'' }}";
 
-let appliedDiscount = 0;
-let currentDeliveryFee = parseFloat("{{ initial_delivery_fee|default:'0'|unlocalize }}") || 0;
+let couponDiscount = 0;
+
+const storeOfferDiscount = parseFloat(
+    "{{ offer_discount|default:'0'|unlocalize }}"
+) || 0;
+
+let appliedDiscount = storeOfferDiscount;
+
+let currentDeliveryFee =
+    parseFloat("{{ initial_delivery_fee|default:'0'|unlocalize }}") || 0;
 
 
 /* =====================================================
@@ -1284,7 +1301,14 @@ let freeDeliveryUnlocked =
 
 function updateOrderTotal() {
 
-    const useLokaMoney = document.getElementById('useLokaMoney')?.checked;
+    const useLokaMoney =
+        document.getElementById('useLokaMoney')?.checked;
+
+    // Only one discount applies: whichever is higher.
+    appliedDiscount = Math.max(
+        couponDiscount,
+        storeOfferDiscount
+    );
 
     let totalBeforeLoka =
         subtotal +
@@ -1292,17 +1316,53 @@ function updateOrderTotal() {
         currentDeliveryFee -
         appliedDiscount;
 
+    totalBeforeLoka = Math.max(0, totalBeforeLoka);
+
     let lokaMoneyUsed = 0;
 
     if (useLokaMoney && subtotal >= 199 && lokaMoneyBalance > 0) {
-        lokaMoneyUsed = Math.min(lokaMoneyBalance, lokaMoneyMax, totalBeforeLoka);
+        lokaMoneyUsed = Math.min(
+            lokaMoneyBalance,
+            lokaMoneyMax,
+            totalBeforeLoka
+        );
     }
 
-    const finalTotal = Math.max(0, totalBeforeLoka - lokaMoneyUsed);
+    const finalTotal = Math.max(
+        0,
+        totalBeforeLoka - lokaMoneyUsed
+    );
 
-    document.getElementById('orderTotal').innerText  = '₹' + Math.round(finalTotal);
-    document.getElementById('footerTotal').innerText = '₹' + Math.round(finalTotal);
+    document.getElementById('orderTotal').innerText =
+        '₹' + Math.round(finalTotal);
 
+    document.getElementById('footerTotal').innerText =
+        '₹' + Math.round(finalTotal);
+
+    // Store Offer display
+    const storeOfferRow = document.getElementById('storeOfferRow');
+    const couponDiscountRow = document.getElementById('couponDiscountRow');
+
+    const storeOfferAmount =
+        document.getElementById('storeOfferDiscountAmount');
+
+    const couponAmount =
+        document.getElementById('discount_amount');
+
+    if (storeOfferDiscount > couponDiscount && storeOfferDiscount > 0) {
+        storeOfferRow.style.display = 'flex';
+        couponDiscountRow.style.display = 'none';
+    } else {
+        storeOfferRow.style.display = 'none';
+
+        couponDiscountRow.style.display =
+            couponDiscount > 0 ? 'flex' : 'none';
+    }
+
+    storeOfferAmount.innerText = Math.round(storeOfferDiscount);
+    couponAmount.innerText = Math.round(couponDiscount);
+
+    // LOKA Money display
     const lokaRow = document.getElementById('lokaMoneyRow');
     const lokaAmount = document.getElementById('lokaMoneyAmount');
 
@@ -1666,40 +1726,87 @@ function updateDelivery(lat, lng) {
 
 /* ── COUPON ── */
 function applyCoupon() {
+
     const couponBtn = document.querySelector('.co-coupon-btn');
 
     couponBtn.innerText = 'Applying...';
     couponBtn.disabled = true;
-  var code  = document.getElementById('coupon_code').value.trim();
-  var phone = document.getElementById('phoneInput').value;
-  var msgEl = document.getElementById('coupon_message');
-  fetch('/apply-coupon/?code=' + encodeURIComponent(code) + '&subtotal={{ subtotal }}&phone=' + phone)
-    .then(function(r) { return r.json(); })
+
+    const code = document.getElementById('coupon_code').value.trim();
+    const phone = document.getElementById('phoneInput').value;
+    const msgEl = document.getElementById('coupon_message');
+
+    fetch(
+        '/apply-coupon/?code=' +
+        encodeURIComponent(code) +
+        '&subtotal={{ subtotal }}&phone=' + phone
+    )
+    .then(function(response) {
+        return response.json();
+    })
     .then(function(data) {
-      if (data.success) {
-        appliedDiscount = data.discount;
-        window.currentDiscount = appliedDiscount;
-        document.getElementById('discount_amount').innerText = '₹' + appliedDiscount;
-        document.getElementById('hidden_discount').value = appliedDiscount;
-        msgEl.className = 'co-coupon-msg success';
-        msgEl.innerText = '✅ Coupon applied — ₹' + appliedDiscount + ' off!';
-      } else {
-        appliedDiscount = 0;
-        document.getElementById('discount_amount').innerText = '₹0';
+
+        if (data.success) {
+
+            couponDiscount = parseFloat(data.discount) || 0;
+
+            window.currentDiscount = couponDiscount;
+
+            if (couponDiscount > storeOfferDiscount) {
+
+                msgEl.className = 'co-coupon-msg success';
+
+                msgEl.innerText =
+                    '✅ Coupon applied! You saved ₹' +
+                    couponDiscount +
+                    '. It replaces the Store Offer.';
+
+            } else if (storeOfferDiscount > 0) {
+
+                msgEl.className = 'co-coupon-msg success';
+
+                msgEl.innerText =
+                    '✅ Coupon verified. Your Store Offer gives you a higher discount, so it remains applied.';
+
+            } else {
+
+                msgEl.className = 'co-coupon-msg success';
+
+                msgEl.innerText =
+                    '✅ Coupon applied — ₹' + couponDiscount + ' off!';
+            }
+
+        } else {
+
+            couponDiscount = 0;
+            window.currentDiscount = 0;
+
+            msgEl.className = 'co-coupon-msg error';
+            msgEl.innerText = data.message;
+        }
+
+        const lat = document.getElementById('latitude').value;
+        const lng = document.getElementById('longitude').value;
+
+        if (lat && lng) {
+            updateDelivery(lat, lng);
+        } else {
+            updateOrderTotal();
+        }
+
+        couponBtn.innerText = 'Apply';
+        couponBtn.disabled = false;
+
+    })
+    .catch(function(error) {
+
+        console.error('Coupon application failed:', error);
+
         msgEl.className = 'co-coupon-msg error';
-        msgEl.innerText = data.message;
-      }
-      var lat = document.getElementById('latitude').value;
-      var lng = document.getElementById('longitude').value;
+        msgEl.innerText = 'Unable to apply coupon. Please try again.';
 
-      if (lat && lng) {
-          updateDelivery(lat, lng);
-      } else {
-          updateOrderTotal();
-      }
-
-      couponBtn.innerText = 'Apply';
-      couponBtn.disabled = false;
+        couponBtn.innerText = 'Apply';
+        couponBtn.disabled = false;
     });
 }
 
@@ -1927,7 +2034,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var btnText = document.getElementById('btnText');
 
   form.addEventListener('submit', function(e) {
-    document.getElementById('hidden_discount').value = window.currentDiscount || 0;
+    document.getElementById('hidden_discount').value = Math.max(couponDiscount, storeOfferDiscount);
 
     var valid = true;
 

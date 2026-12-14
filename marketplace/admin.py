@@ -32,6 +32,7 @@ from .models import (
     BehaviouralNotification,
     BehaviouralActivityProcessing,
 )
+from .models import StoreOffer
 from .models import CustomerReferral, CustomerVisit, AppUpdateSettings
 from django.core.exceptions import ValidationError
 
@@ -2984,3 +2985,35 @@ class BehaviouralActivityProcessingAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+@admin.register(StoreOffer)
+class StoreOfferAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "title",
+        "store",
+        "discount_percentage",
+        "min_cart_value",
+        "max_discount",
+        "start_at",
+        "end_at",
+        "is_active",
+    )
+
+    list_filter = (
+        "is_active",
+        "store",
+    )
+
+    search_fields = (
+        "title",
+        "store__name",
+    )
+
+    autocomplete_fields = (
+        "store",
+    )
+
+    def save_model(self, request, obj, form, change):
+        obj.full_clean()
+        super().save_model(request, obj, form, change)
