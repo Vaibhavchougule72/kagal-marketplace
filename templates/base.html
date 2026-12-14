@@ -692,7 +692,46 @@ function showToast(){
 
 </script>
 <script>
-    function refreshCartBadge(){
+
+    function refreshFloatingStoreOffer(html) {
+        const floatingOffer = document.getElementById("floatingStoreOffer");
+
+        if (!floatingOffer) return;
+
+        const currentStoreId = floatingOffer.dataset.storeId;
+
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const offer = doc.querySelector(".store-offer-box");
+
+        if (!offer || offer.dataset.storeId !== currentStoreId) {
+            floatingOffer.style.display = "none";
+            return;
+        }
+
+        const title = offer.dataset.title || "Special Offer";
+        const discount = offer.dataset.discount || "0";
+        const progress = Math.min(100, Math.max(0, parseFloat(offer.dataset.progress) || 0));
+        const remaining = parseFloat(offer.dataset.remaining) || 0;
+        const unlocked = offer.dataset.unlocked === "true";
+
+        document.getElementById("floatingOfferTitle").textContent = "🎉 " + title;
+
+        document.getElementById("floatingOfferDiscount").textContent =
+            discount + "% OFF";
+
+        document.getElementById("floatingOfferMessage").textContent =
+            unlocked
+                ? "🎉 Discount unlocked!"
+                : "Add ₹" + Math.ceil(remaining) + " more to unlock";
+
+        document.getElementById("floatingOfferProgressFill").style.width =
+            unlocked ? "100%" : progress + "%";
+
+        floatingOffer.style.display = "block";
+    }
+
+    
+    function refreshCartBadge() {
 
         fetch("/cart/", {
             headers: { "X-Requested-With": "XMLHttpRequest" }
@@ -708,14 +747,16 @@ function showToast(){
             let count = 0;
 
             items.forEach(row => {
-                const qty = row.dataset.qty;
-                count += parseInt(qty);
+                count += parseInt(row.dataset.qty || 0);
             });
 
             updateCartBadge(count);
 
-        });
+            // Update floating store offer
+            refreshFloatingStoreOffer(html);
 
+        })
+        .catch(err => console.error("Cart refresh error:", err));
     }
 
 </script>

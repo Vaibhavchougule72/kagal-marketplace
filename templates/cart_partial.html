@@ -115,7 +115,16 @@
         <!-- STORE CART OFFER -->
         {% if store_offer %}
 
-        <div class="store-offer-box mb-2">
+        <div class="store-offer-box mb-2"
+            data-store-id="{{ store_offer.store_id }}"
+            data-title="{{ store_offer.title }}"
+            data-discount="{{ store_offer.discount_percentage }}"
+            data-progress="{{ offer_progress_percent|default:0 }}"
+            data-remaining="{{ offer_remaining|default:0 }}"
+            data-unlocked="{{ offer_unlocked|yesno:'true,false' }}"
+            data-minimum="{{ store_offer.min_cart_value }}"
+            data-subtotal="{{ subtotal }}"
+            data-saved="{{ offer_discount|default:0 }}">
 
             <div class="d-flex justify-content-between align-items-center">
                 <strong>🎉 {{ store_offer.title }}</strong>

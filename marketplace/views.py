@@ -1257,6 +1257,22 @@ def store_detail(request, store_id):
         if p.is_available_now()
     ][:10]
 
+
+    # =========================
+    # ACTIVE STORE OFFER
+    # =========================
+    now = timezone.now()
+
+    store_offer = StoreOffer.objects.filter(
+        store=store,
+        is_active=True,
+        start_at__lte=now,
+        end_at__gte=now
+    ).order_by(
+        "min_cart_value",
+        "-discount_percentage"
+    ).first()
+
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render(request, "partials/store_products.html", {
             "products": products,
@@ -1270,6 +1286,7 @@ def store_detail(request, store_id):
 
     return render(request, "store_detail.html", {
         "store": store,
+        "store_offer": store_offer,
         "selected_category": selected_category,
         "featured_products": featured_products,
         "products": products,

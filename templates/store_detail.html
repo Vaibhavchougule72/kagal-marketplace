@@ -1445,6 +1445,92 @@ body{
     font-size: 12px !important;
 }
 
+/* ── STORE ACTIVE OFFER ─────────────────── */
+.sd-store-offer {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 14px 12px 0;
+    padding: 12px 15px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 13px;
+}
+
+.sd-offer-icon {
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+.sd-offer-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #c2410c;
+    line-height: 1.4;
+}
+/* FLOATING STORE OFFER */
+.floating-store-offer {
+    position: fixed;
+    right: 92px;
+    bottom: max(25px, calc(25px + env(safe-area-inset-bottom)));
+    width: min(230px, calc(100vw - 180px));
+    padding: 9px 11px;
+    background: #fff;
+    border: 1px solid #C9DFC2;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.13);
+    z-index: 9996;
+}
+
+.floating-offer-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0F4D32;
+}
+
+#floatingOfferTitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#floatingOfferDiscount {
+    flex-shrink: 0;
+    color: #E8560A;
+}
+
+.floating-offer-message {
+    font-size: 10px;
+    color: #555;
+    margin-top: 3px;
+    line-height: 1.3;
+}
+
+.floating-offer-progress {
+    height: 5px;
+    margin-top: 6px;
+    background: #DCE8D8;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#floatingOfferProgressFill {
+    height: 100%;
+    width: 0%;
+    background: #2D5A27;
+    border-radius: 10px;
+    transition: width .3s ease;
+}
+
+@media (min-width: 992px) {
+    .floating-store-offer {
+        display: none !important;
+    }
+}
 </style>
 
 <!-- ══════════════════════════════════════════
@@ -1537,6 +1623,13 @@ body{
     {% endif %}
 
 </div>
+
+{% if store_offer %}
+<div class="sd-store-offer">
+    <span class="sd-offer-icon">🎉</span>
+    <span class="sd-offer-title">{{ store_offer.title }}</span>
+</div>
+{% endif %}
 
 <!-- ══════════════════════════════════════════
      FEATURED PRODUCTS — Horizontal Scroll
@@ -1808,6 +1901,24 @@ body{
 
     </div>
 
+</div>
+
+<!-- FLOATING STORE OFFER PROGRESS -->
+<div id="floatingStoreOffer"
+     class="floating-store-offer"
+     data-store-id="{{ store.id }}"
+     style="display:none;">
+
+    <div class="floating-offer-heading">
+        <span id="floatingOfferTitle">🎉 Special Offer</span>
+        <strong id="floatingOfferDiscount"></strong>
+    </div>
+
+    <div class="floating-offer-message" id="floatingOfferMessage"></div>
+
+    <div class="floating-offer-progress">
+        <div id="floatingOfferProgressFill"></div>
+    </div>
 </div>
 
 <!-- ══════════════════════════════════════════
