@@ -322,6 +322,99 @@ body { background: #fff; }
     .lk-search:focus-within, .lk-cat:active .lk-cat-img, .lk-seg-i:active .lk-ic-sq, .lk-feat:active,
     .lk-btn:active, .lk-footer-app:active, #popupAddBtn:active, .lk-footer-card a:active { transform: none; }
 }
+
+/* ---------- Stores with active offers ---------- */
+
+.lk-offer-stores {
+    margin-top: 22px;
+}
+
+.lk-offer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.lk-offer-store {
+    display: block;
+    overflow: hidden;
+    border: 1px solid #E1ECE5;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(15, 77, 50, .09);
+    color: var(--loka-green) !important;
+    text-decoration: none !important;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.lk-offer-store:active {
+    transform: scale(.97);
+}
+
+.lk-offer-store-img {
+    position: relative;
+    height: 115px;
+    background: var(--loka-green-soft);
+}
+
+.lk-offer-store-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.lk-offer-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--loka-orange);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lk-offer-store-info {
+    padding: 10px;
+}
+
+.lk-offer-store-name {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.lk-offer-store-discount {
+    margin-top: 5px;
+    color: var(--loka-orange-deep);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lk-offer-store-min {
+    margin-top: 3px;
+    color: #68776E;
+    font-size: 12px;
+}
+
+@media (min-width: 768px) {
+    .lk-offer-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .lk-offer-store-img {
+        height: 160px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .lk-offer-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
 </style>
 
 
@@ -434,10 +527,74 @@ body { background: #fff; }
         <a href="{% url 'download_app' %}" class="lk-btn">Download</a>
     </div>
 
+
+    <!-- STORES WITH ACTIVE OFFERS -->
+    {% if offer_stores %}
+    <section class="lk-sec lk-offer-stores">
+
+        <div class="lk-eyebrow">2. EXCLUSIVE STORE DEALS</div>
+        <h2 class="lk-title">Offers worth <em>exploring.</em></h2>
+
+        <div class="lk-offer-grid">
+
+            {% for store in offer_stores %}
+
+            <a href="{% url 'store_detail' store.id %}"
+               class="lk-offer-store">
+
+                <div class="lk-offer-store-img">
+
+                    {% if store.image %}
+                        <img src="{{ store.image.url }}"
+                             alt="{{ store.name }}"
+                             loading="lazy">
+                    {% else %}
+                        <div style="
+                            width:100%;
+                            height:100%;
+                            display:flex;
+                            align-items:center;
+                            justify-content:center;
+                            font-size:35px;">
+                            🍽️
+                        </div>
+                    {% endif %}
+
+                    <span class="lk-offer-badge">
+                        {{ store.home_offer.discount_percentage|floatformat:0 }}% OFF
+                    </span>
+
+                </div>
+
+                <div class="lk-offer-store-info">
+
+                    <div class="lk-offer-store-name">
+                        {{ store.name }}
+                    </div>
+
+                    <div class="lk-offer-store-discount">
+                        Save {{ store.home_offer.discount_percentage|floatformat:0 }}% on your cart
+                    </div>
+
+                    <div class="lk-offer-store-min">
+                        Above ₹{{ store.home_offer.min_cart_value|floatformat:0 }}
+                    </div>
+
+                </div>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+    {% endif %}
+
     {% if featured_stores %}
     <!-- FEATURED KITCHENS -->
     <section class="lk-sec">
-        <div class="lk-eyebrow">02 · FEATURED</div>
+        <div class="lk-eyebrow">03 · FEATURED</div>
         <h2 class="lk-title">Kitchens worth <em>the detour.</em></h2>
 
         <div class="lk-feats">

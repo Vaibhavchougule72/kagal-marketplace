@@ -821,6 +821,32 @@ def home(request):
         )[:4]
 
     # =====================================================
+    # STORES WITH ACTIVE OFFERS
+    # =====================================================
+    now = timezone.now()
+
+    active_store_offers = StoreOffer.objects.filter(
+        is_active=True,
+        start_at__lte=now,
+        end_at__gte=now,
+        store__is_visible=True
+    ).select_related("store").order_by(
+        "-discount_percentage",
+        "min_cart_value"
+    )
+
+    offer_store_map = {}
+
+    for offer in active_store_offers:
+        store_id = offer.store_id
+
+        if store_id not in offer_store_map:
+            offer.store.home_offer = offer
+            offer_store_map[store_id] = offer.store
+
+    offer_stores = list(offer_store_map.values())
+
+    # =====================================================
     # 🔥 COMBOS (CACHE)
     # =====================================================
     combo_cache_key = "home_combos"
@@ -938,6 +964,7 @@ def home(request):
     return render(request, "home.html", {
         "categories": categories,
         "stores": stores,
+        "offer_stores": offer_stores,
         "combos": combos,
         "featured_products": products_ordered[:10],
         "main_banner": main_banner,
