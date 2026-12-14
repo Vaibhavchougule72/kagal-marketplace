@@ -1997,12 +1997,12 @@ def view_cart(request):
                 id=cart["store_id"]
             ).first()
 
-        if cart_store and subtotal > 0:
-
-            offer_details = get_store_offer_details(
-                cart_store,
-                subtotal
-            )
+        offer_final_total = (
+            subtotal - offer_details["offer_discount"]
+        ).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
         # =========================
         # RESPONSE
@@ -2010,6 +2010,7 @@ def view_cart(request):
         return render(request, 'cart_partial.html', {
             'items': items,
             'subtotal': subtotal,
+            "offer_final_total": offer_final_total,
             **offer_details,
             'remaining_to_149': remaining_to_149,
             'cod_not_allowed': cod_not_allowed,

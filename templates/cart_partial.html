@@ -119,12 +119,10 @@
             data-store-id="{{ store_offer.store_id }}"
             data-title="{{ store_offer.title }}"
             data-discount="{{ store_offer.discount_percentage }}"
-            data-progress="{{ offer_progress_percent|default:0 }}"
-            data-remaining="{{ offer_remaining|default:0 }}"
             data-unlocked="{{ offer_unlocked|yesno:'true,false' }}"
-            data-minimum="{{ store_offer.min_cart_value }}"
             data-subtotal="{{ subtotal }}"
-            data-saved="{{ offer_discount|default:0 }}">
+            data-saved="{{ offer_discount|default:0 }}"
+            data-remaining="{{ offer_remaining|default:0 }}">
 
             <div class="d-flex justify-content-between align-items-center">
                 <strong>🎉 {{ store_offer.title }}</strong>
@@ -136,31 +134,30 @@
 
             {% if offer_unlocked %}
 
-                <p class="text-success mb-1 mt-2">
-                    🎉 Congratulations! Your {{ store_offer.discount_percentage }}% discount is unlocked.
+                <p class="text-success mb-2 mt-2">
+                    🎉 Congratulations! Your discount is unlocked.
                 </p>
 
-                <small>
+                <div class="offer-price-display">
+                    <span class="offer-original-price">
+                        ₹{{ subtotal|floatformat:2 }}
+                    </span>
+
+                    <strong class="offer-new-price">
+                        ₹{{ offer_final_total|floatformat:2 }}
+                    </strong>
+                </div>
+
+                <small class="text-success">
                     You saved ₹{{ offer_discount|floatformat:2 }}
                 </small>
 
             {% else %}
 
-                <p class="mb-1 mt-2">
+                <p class="mb-0 mt-2">
                     Add ₹{{ offer_remaining|floatformat:0 }} more
                     to unlock {{ store_offer.discount_percentage }}% OFF.
                 </p>
-
-                <div class="offer-progress-bg">
-                    <div class="offer-progress-fill"
-                        data-width="{{ offer_progress_percent|default:0 }}">
-                    </div>
-                </div>
-
-                <small class="text-muted">
-                    ₹{{ subtotal|floatformat:0 }} /
-                    ₹{{ store_offer.min_cart_value|floatformat:0 }}
-                </small>
 
             {% endif %}
 
@@ -259,7 +256,25 @@
                 data-subtotal="{{ subtotal }}"
                 data-can-checkout="{{ can_checkout_reward|yesno:'true,false' }}">
 
-                🚀 Place Order • ₹{{ subtotal|floatformat:0 }}
+                🚀 Place Order •
+
+                {% if offer_unlocked and offer_discount > 0 %}
+
+                    <span class="button-original-price">
+                        ₹{{ subtotal|floatformat:0 }}
+                    </span>
+
+                    <strong class="button-discounted-price">
+                        ₹{{ offer_final_total|floatformat:0 }}
+                    </strong>
+
+                {% else %}
+
+                    <strong>
+                        ₹{{ subtotal|floatformat:0 }}
+                    </strong>
+
+                {% endif %}
 
             </button>
 
@@ -271,6 +286,18 @@
 
 
     <style>
+
+        .button-original-price {
+            font-size: 12px;
+            opacity: 0.8;
+            text-decoration: line-through;
+            margin-right: 5px;
+        }
+
+        .button-discounted-price {
+            font-size: 16px;
+            font-weight: 800;
+        }
 
     /* =========================================
     COMPACT CUSTOMER NOTE
