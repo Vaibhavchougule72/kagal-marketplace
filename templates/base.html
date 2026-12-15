@@ -704,9 +704,10 @@ function showToast(){
         const doc = new DOMParser().parseFromString(html, "text/html");
         const offer = doc.querySelector(".store-offer-box");
 
-        // No offer data in cart response:
-        // Keep the server-rendered store offer visible.
-        if (!offer) return;
+        if (!offer) {
+            floatingOffer.style.display = "none";
+            return;
+        }
 
         // Cart belongs to another store:
         // Do not overwrite the current store's offer.
