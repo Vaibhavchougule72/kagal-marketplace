@@ -116,6 +116,7 @@
         {% if store_offer %}
 
         <div class="store-offer-box mb-2"
+            data-progress="{{ offer_progress_percent|default:0 }}"
             data-store-id="{{ store_offer.store_id }}"
             data-title="{{ store_offer.title }}"
             data-discount="{{ store_offer.discount_percentage }}"
