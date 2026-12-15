@@ -415,6 +415,69 @@ body { background: #fff; }
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+
+/* ---------- Exclusive store deals (bento) ---------- */
+.lk-sheet .lk-deals { padding-top: 22px !important; }
+ 
+.lk-deal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+ 
+/* the first store: one big "Top deal" card */
+.lk-deal-big {
+    position: relative; grid-column: span 2; height: 178px; overflow: hidden;
+    border-radius: 22px; background: var(--loka-green-soft);
+    color: #fff !important; text-decoration: none !important;
+}
+.lk-deal-img {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--loka-orange-soft), #F9C99A); color: rgba(15, 77, 50, .5);
+}
+.lk-deal-big .lk-deal-img { position: absolute; inset: 0; }
+.lk-deal-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lk-deal-img svg { width: 34px; height: 34px; }
+.lk-deal-ov { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 30, 15, 0) 25%, rgba(10, 30, 15, .82)); }
+.lk-deal-top {
+    position: absolute; top: 12px; left: 12px; padding: 3px 12px; border-radius: 12px;
+    background: #fff; color: var(--loka-orange-deep); font-size: 12px; font-weight: 600;
+}
+.lk-deal-bt { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+.lk-deal-pct { font-size: 42px; font-weight: 600; line-height: 1; }
+.lk-deal-pct u { margin-left: 6px; font-size: 16px; font-weight: 600; text-decoration: none; letter-spacing: .08em; color: #F7C58A; }
+.lk-deal-bt b { display: block; margin-top: 2px; font-size: 18px; font-weight: 500; line-height: 1.2; }
+.lk-deal-bt small { font-size: 13px; color: #E4F1EA; }
+ 
+/* the other stores: small tiles with an orange flag */
+.lk-deal-sm {
+    position: relative; display: block; overflow: hidden;
+    border: 1px solid #E1ECE5; border-radius: 18px; background: #fff;
+    box-shadow: 0 5px 16px rgba(15, 77, 50, .09);
+    color: var(--loka-green) !important; text-decoration: none !important;
+}
+.lk-deal-sm .lk-deal-img { height: 92px; }
+.lk-deal-flag {
+    position: absolute; z-index: 2; left: 0; top: 10px; padding: 3px 10px 3px 8px;
+    border-radius: 0 12px 12px 0; background: var(--loka-orange); color: #fff; font-size: 13px; font-weight: 600;
+}
+.lk-deal-db { padding: 10px; }
+.lk-deal-db b { display: block; font-size: 16px; font-weight: 500; line-height: 1.2; }
+.lk-deal-db span { display: block; margin-top: 3px; color: var(--loka-orange-deep); font-size: 13px; font-weight: 600; }
+.lk-deal-db small { display: block; margin-top: 2px; color: #5C6B62; font-size: 12px; }
+ 
+/* press feedback */
+.lk-deal-big, .lk-deal-sm { transition: transform .16s ease, box-shadow .2s ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.lk-deal-big:active, .lk-deal-sm:active { transform: scale(.97); }
+@media (hover: hover) { .lk-deal-big:hover, .lk-deal-sm:hover { transform: translateY(-3px); } }
+ 
+@media (min-width: 768px) {
+    .lk-deal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .lk-deal-big { grid-column: span 2; grid-row: span 2; height: auto; min-height: 300px; }
+    .lk-deal-sm .lk-deal-img { height: 130px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lk-deal-big, .lk-deal-sm { transition: none; }
+    .lk-deal-big:active, .lk-deal-sm:active, .lk-deal-big:hover, .lk-deal-sm:hover { transform: none; }
+}
+
 </style>
 
 
@@ -530,64 +593,52 @@ body { background: #fff; }
 
     <!-- STORES WITH ACTIVE OFFERS -->
     {% if offer_stores %}
-    <section class="lk-sec lk-offer-stores">
-
-        <div class="lk-eyebrow">2. EXCLUSIVE STORE DEALS</div>
+    <section class="lk-sec lk-deals">
+ 
+        <div class="lk-eyebrow">02 · EXCLUSIVE STORE DEALS</div>
         <h2 class="lk-title">Offers worth <em>exploring.</em></h2>
-
-        <div class="lk-offer-grid">
-
+ 
+        <div class="lk-deal-grid">
             {% for store in offer_stores %}
-
-            <a href="{% url 'store_detail' store.id %}"
-               class="lk-offer-store">
-
-                <div class="lk-offer-store-img">
-
-                    {% if store.image %}
-                        <img src="{{ store.image.url }}"
-                             alt="{{ store.name }}"
-                             loading="lazy">
-                    {% else %}
-                        <div style="
-                            width:100%;
-                            height:100%;
-                            display:flex;
-                            align-items:center;
-                            justify-content:center;
-                            font-size:35px;">
-                            🍽️
-                        </div>
-                    {% endif %}
-
-                    <span class="lk-offer-badge">
-                        {{ store.home_offer.discount_percentage|floatformat:0 }}% OFF
-                    </span>
-
-                </div>
-
-                <div class="lk-offer-store-info">
-
-                    <div class="lk-offer-store-name">
-                        {{ store.name }}
+ 
+                {% if forloop.first %}
+                <a href="{% url 'store_detail' store.id %}" class="lk-deal-big">
+                    <div class="lk-deal-img">
+                        {% if store.image %}
+                            <img src="{{ store.image.url }}" alt="{{ store.name }}" loading="lazy">
+                        {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></svg>
+                        {% endif %}
                     </div>
-
-                    <div class="lk-offer-store-discount">
-                        Save {{ store.home_offer.discount_percentage|floatformat:0 }}% on your cart
+                    <i class="lk-deal-ov"></i>
+                    <span class="lk-deal-top">Top deal</span>
+                    <div class="lk-deal-bt">
+                        <div class="lk-deal-pct">{{ store.home_offer.discount_percentage|floatformat:0 }}%<u>OFF</u></div>
+                        <b>{{ store.name }}</b>
+                        <small>Save {{ store.home_offer.discount_percentage|floatformat:0 }}% on your cart · Above ₹{{ store.home_offer.min_cart_value|floatformat:0 }}</small>
                     </div>
-
-                    <div class="lk-offer-store-min">
-                        Above ₹{{ store.home_offer.min_cart_value|floatformat:0 }}
+                </a>
+                {% else %}
+                <a href="{% url 'store_detail' store.id %}" class="lk-deal-sm">
+                    <div class="lk-deal-img">
+                        {% if store.image %}
+                            <img src="{{ store.image.url }}" alt="{{ store.name }}" loading="lazy">
+                        {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></svg>
+                        {% endif %}
                     </div>
-
-                </div>
-
-            </a>
-
+                    <span class="lk-deal-flag">{{ store.home_offer.discount_percentage|floatformat:0 }}% OFF</span>
+                    <div class="lk-deal-db">
+                        <b>{{ store.name }}</b>
+                        <span>Save {{ store.home_offer.discount_percentage|floatformat:0 }}% on your cart</span>
+                        <small>Above ₹{{ store.home_offer.min_cart_value|floatformat:0 }}</small>
+                    </div>
+                </a>
+                {% endif %}
+ 
             {% endfor %}
-
         </div>
-
+ 
     </section>
     {% endif %}
 
@@ -727,6 +778,7 @@ body { background: #fff; }
         { sel: ".lk-feat", host: null, light: true },
         { sel: ".lk-btn", host: null, light: true },
         { sel: ".lk-footer-app", host: null, light: true },
+        { sel: ".lk-deal-big, .lk-deal-sm", host: null, light: true },
         { sel: "#popupAddBtn", host: null, light: true }
     ];
 

@@ -1264,19 +1264,27 @@ def store_detail(request, store_id):
 
 
     # =========================
-    # ACTIVE STORE OFFER
+    # ACTIVE STORE OFFER + CART PROGRESS
     # =========================
-    now = timezone.now()
 
-    store_offer = StoreOffer.objects.filter(
-        store=store,
-        is_active=True,
-        start_at__lte=now,
-        end_at__gte=now
-    ).order_by(
-        "min_cart_value",
-        "-discount_percentage"
-    ).first()
+    cart = request.session.get("cart", {
+        "store_id": None,
+        "items": {}
+    })
+
+    # Calculate subtotal only if cart belongs to this store
+    subtotal = Decimal("0.00")
+
+    if cart.get("store_id") == store.id:
+        subtotal = get_cart_details(cart)
+
+    # Calculate offer details using existing helper
+    offer_details = get_store_offer_details(
+        store,
+        subtotal
+    )
+
+    store_offer = offer_details["store_offer"]
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render(request, "partials/store_products.html", {
@@ -1291,7 +1299,8 @@ def store_detail(request, store_id):
 
     return render(request, "store_detail.html", {
         "store": store,
-        "store_offer": store_offer,
+        "subtotal": subtotal,
+        **offer_details,
         "selected_category": selected_category,
         "featured_products": featured_products,
         "products": products,
@@ -4474,6 +4483,17 @@ def search_products(request):
         for product in products:
 
             product.available_now = product.is_available_now()
+
+        # =========================================
+        # AVAILABLE PRODUCTS FIRST
+        # UNAVAILABLE PRODUCTS AT BOTTOM
+        # =========================================
+
+        products.sort(
+            key=lambda p: not (
+                p.open_status and p.available_now
+            )
+        )
 
         # =========================================
         # AVAILABLE PRODUCTS FIRST

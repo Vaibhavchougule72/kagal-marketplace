@@ -1903,27 +1903,73 @@ body{
 
 </div>
 
+
+{% if store_offer %}
+
 <!-- FLOATING STORE OFFER PROGRESS -->
+
 <div id="floatingStoreOffer"
      class="floating-store-offer"
      data-store-id="{{ store.id }}"
-     style="display:none;">
+     data-progress="{{ offer_progress_percent|default:0 }}"
+     data-unlocked="{{ offer_unlocked|yesno:'true,false' }}">
 
-    <div class="floating-offer-heading">
-        <span id="floatingOfferTitle">🎉 Special Offer</span>
-        <strong id="floatingOfferDiscount"></strong>
-    </div>
+<div class="floating-offer-heading">
+    <span id="floatingOfferTitle">
+        🎉 Special Offer
+    </span>
 
-    <div class="floating-offer-message" id="floatingOfferMessage"></div>
+    <strong id="floatingOfferDiscount">
+        {{ store_offer.discount_percentage }}% OFF
+    </strong>
+</div>
 
-    <div class="floating-offer-progress">
-        <div id="floatingOfferProgressFill"></div>
+<div class="floating-offer-message" id="floatingOfferMessage">
+
+    {% if offer_unlocked %}
+        🎊 Offer unlocked! You saved ₹{{ offer_discount|floatformat:2 }}.
+    {% else %}
+        Add ₹{{ offer_remaining|floatformat:2 }} more to unlock {{ store_offer.discount_percentage }}% OFF!
+    {% endif %}
+
+</div>
+
+<div class="floating-offer-progress">
+    <div id="floatingOfferProgressFill"
+         data-progress="{{ offer_progress_percent|default:0 }}">
     </div>
 </div>
 
+</div>
+{% endif %}
 <!-- ══════════════════════════════════════════
      JS — Sticky header + Filter toggle + scroll
 ══════════════════════════════════════════ -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const offerWidget = document.getElementById("floatingStoreOffer");
+    const progressFill = document.getElementById("floatingOfferProgressFill");
+
+    if (!offerWidget || !progressFill) return;
+
+    // Read progress calculated by Django
+    const progress = Math.min(
+        100,
+        Math.max(0, Number(progressFill.dataset.progress) || 0)
+    );
+
+    // Show floating offer widget
+    offerWidget.style.display = "block";
+
+    // Update progress bar
+    requestAnimationFrame(function () {
+        progressFill.style.width = progress + "%";
+    });
+
+});
+</script>
+
 <script>
 (function(){
 
