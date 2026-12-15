@@ -2011,6 +2011,12 @@ def view_cart(request):
                 id=cart["store_id"]
             ).first()
 
+            if cart_store:
+                offer_details = get_store_offer_details(
+                    cart_store,
+                    subtotal
+                )
+
         offer_final_total = (
             subtotal - offer_details["offer_discount"]
         ).quantize(
