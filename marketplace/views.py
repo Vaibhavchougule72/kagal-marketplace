@@ -8328,6 +8328,246 @@ def income_expense_dashboard(request):
         - total_expense
     )
 
+
+    # =====================================================
+    # TODAY'S ORDERWISE INCOME
+    # =====================================================
+
+    today = timezone.localdate()
+
+    today_orders = (
+        Order.objects
+        .exclude(status="CANCELLED")
+        .filter(created_at__date=today)
+        .prefetch_related("items")
+        .order_by("-created_at")
+    )
+
+    today_order_income = []
+
+    for order in today_orders:
+
+        order_store_sales = Decimal("0.00")
+        order_loka_extra = Decimal("0.00")
+
+        for item in order.items.all():
+
+            quantity = item.quantity or 0
+
+            store_price = (
+                item.store_price
+                if item.store_price is not None
+                else (
+                    item.original_price
+                    if item.original_price is not None
+                    else item.price
+                )
+            )
+
+            store_price = Decimal(str(store_price or 0))
+
+            order_store_sales += store_price * quantity
+
+            loka_extra = Decimal(
+                str(getattr(item, "loka_extra", 0) or 0)
+            )
+
+            order_loka_extra += loka_extra * quantity
+
+        commission_percent = Decimal(
+            str(order.commission_percent or 0)
+        )
+
+        order_commission = (
+            order_store_sales * commission_percent
+        ) / Decimal("100")
+
+        delivery = Decimal(str(order.delivery_fee or 0))
+        handling = Decimal(str(order.handling_fee or 0))
+
+        discount = (
+            Decimal(str(order.discount or 0))
+            + Decimal(str(order.store_offer_discount or 0))
+        )
+
+        loka_money_used = Decimal(
+            str(order.loka_money_used or 0)
+        )
+
+        earned = (
+            order_commission
+            + order_loka_extra
+            + delivery
+            + handling
+            - discount
+            - loka_money_used
+        )
+
+        today_order_income.append({
+            "order": order,
+            "subtotal": Decimal(str(order.subtotal or 0)),
+            "store_price": order_store_sales,
+            "delivery": delivery,
+            "handling": handling,
+            "commission": order_commission,
+            "loka_extra": order_loka_extra,
+            "discount": discount,
+            "loka_money_used": loka_money_used,
+            "earned": earned,
+        })
+
+
+    # =====================================================
+    # CURRENT MONTH DAYWISE PROFIT
+    # =====================================================
+
+    from calendar import monthrange
+
+    month_start = today.replace(day=1)
+
+    month_end = today.replace(
+        day=monthrange(today.year, today.month)[1]
+    )
+
+    month_orders = (
+        Order.objects
+        .exclude(status="CANCELLED")
+        .filter(
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end
+        )
+        .prefetch_related("items")
+    )
+
+    month_expenses = Expense.objects.filter(
+        created_at__date__gte=month_start,
+        created_at__date__lte=month_end
+    )
+
+    daily_data = {}
+
+    # Initialize every day of the month
+
+    for day in range(1, month_end.day + 1):
+
+        current_date = month_start.replace(day=day)
+
+        daily_data[current_date] = {
+            "date": current_date,
+            "earned": Decimal("0.00"),
+            "expense": Decimal("0.00"),
+            "profit": Decimal("0.00"),
+        }
+
+
+    # Calculate daily income
+
+    for order in month_orders:
+
+        order_store_sales = Decimal("0.00")
+        order_loka_extra = Decimal("0.00")
+
+        for item in order.items.all():
+
+            quantity = item.quantity or 0
+
+            store_price = (
+                item.store_price
+                if item.store_price is not None
+                else (
+                    item.original_price
+                    if item.original_price is not None
+                    else item.price
+                )
+            )
+
+            store_price = Decimal(str(store_price or 0))
+
+            order_store_sales += store_price * quantity
+
+            loka_extra = Decimal(
+                str(getattr(item, "loka_extra", 0) or 0)
+            )
+
+            order_loka_extra += loka_extra * quantity
+
+        commission_percent = Decimal(
+            str(order.commission_percent or 0)
+        )
+
+        commission = (
+            order_store_sales * commission_percent
+        ) / Decimal("100")
+
+        delivery = Decimal(str(order.delivery_fee or 0))
+        handling = Decimal(str(order.handling_fee or 0))
+
+        discount = (
+            Decimal(str(order.discount or 0))
+            + Decimal(str(order.store_offer_discount or 0))
+        )
+
+        loka_money_used = Decimal(
+            str(order.loka_money_used or 0)
+        )
+
+        earned = (
+            commission
+            + order_loka_extra
+            + delivery
+            + handling
+            - discount
+            - loka_money_used
+        )
+
+        order_date = timezone.localtime(
+            order.created_at
+        ).date()
+
+        daily_data[order_date]["earned"] += earned
+
+
+    # Calculate daily manual expenses
+
+    for expense in month_expenses:
+
+        expense_date = timezone.localtime(
+            expense.created_at
+        ).date()
+
+        daily_data[expense_date]["expense"] += Decimal(
+            str(expense.amount or 0)
+        )
+
+
+    # Calculate daily payment gateway fee
+
+    for order in month_orders:
+
+        order_date = timezone.localtime(
+            order.created_at
+        ).date()
+
+        gateway_fee = (
+            Decimal(str(order.subtotal or 0))
+            * Decimal("2.5")
+        ) / Decimal("100")
+
+        daily_data[order_date]["expense"] += gateway_fee
+
+
+    # Final daily profit
+
+    monthly_daily_profit = []
+
+    for day_data in daily_data.values():
+
+        day_data["profit"] = (
+            day_data["earned"] - day_data["expense"]
+        )
+
+        monthly_daily_profit.append(day_data)
+
     # =========================
     # ADD EXPENSE
     # =========================
@@ -8357,6 +8597,8 @@ def income_expense_dashboard(request):
         "income_expense_dashboard.html",
         {
             "total_store_sales": total_store_sales,
+            "today_order_income": today_order_income,
+            "monthly_daily_profit": monthly_daily_profit,
             "total_loka_extra": total_loka_extra,
             "total_commission": total_commission,
             "total_delivery_fee": total_delivery_fee,

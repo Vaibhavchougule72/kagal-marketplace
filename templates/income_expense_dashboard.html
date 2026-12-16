@@ -165,6 +165,146 @@
 
 </div>
 
+<!-- TODAY'S ORDERWISE INCOME -->
+
+<h4 class="mb-3 mt-4">
+    Today's Orderwise Income
+    <span class="badge bg-primary">
+        {{ today_order_income|length }} Orders
+    </span>
+</h4>
+
+<div class="card p-3 mb-4">
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped table-sm">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Order ID</th>
+                    <th>Subtotal</th>
+                    <th>Store Price</th>
+                    <th>Delivery</th>
+                    <th>Handling</th>
+                    <th>Commission</th>
+                    <th>LOKA Extra</th>
+                    <th>Discount</th>
+                    <th>LOKA Money Used</th>
+                    <th>Total Earned</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in today_order_income %}
+
+                <tr>
+                    <td>#{{ item.order.id }}</td>
+
+                    <td>₹{{ item.subtotal|floatformat:2 }}</td>
+
+                    <td>₹{{ item.store_price|floatformat:2 }}</td>
+
+                    <td>₹{{ item.delivery|floatformat:2 }}</td>
+
+                    <td>₹{{ item.handling|floatformat:2 }}</td>
+
+                    <td>₹{{ item.commission|floatformat:2 }}</td>
+
+                    <td class="text-success">
+                        ₹{{ item.loka_extra|floatformat:2 }}
+                    </td>
+
+                    <td class="text-danger">
+                        ₹{{ item.discount|floatformat:2 }}
+                    </td>
+
+                    <td class="text-danger">
+                        ₹{{ item.loka_money_used|floatformat:2 }}
+                    </td>
+
+                    <td class="fw-bold text-primary">
+                        ₹{{ item.earned|floatformat:2 }}
+                    </td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="10" class="text-center">
+                        No orders today.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- MONTHLY DAYWISE PROFIT -->
+
+<h4 class="mb-3 mt-4">
+    Monthly Daywise Profit
+    <span class="badge bg-success">
+        {{ monthly_daily_profit|length }} Days
+    </span>
+</h4>
+
+<div class="card p-3 mb-4">
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Date</th>
+                    <th>Earned</th>
+                    <th>Expense</th>
+                    <th>Total Profit</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for day in monthly_daily_profit %}
+
+                <tr>
+
+                    <td>
+                        {{ day.date|date:"d M Y" }}
+                    </td>
+
+                    <td class="text-success">
+                        ₹{{ day.earned|floatformat:2 }}
+                    </td>
+
+                    <td class="text-danger">
+                        ₹{{ day.expense|floatformat:2 }}
+                    </td>
+
+                    <td class="fw-bold {% if day.profit >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                        ₹{{ day.profit|floatformat:2 }}
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
 
 <!-- ADD EXPENSE -->
 
