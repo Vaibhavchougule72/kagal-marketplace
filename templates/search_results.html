@@ -559,7 +559,7 @@ body,
                   {% if not product.open_status or not product.available_now %}unavailable{% endif %}"
            data-id="{{ product.id }}"
            data-name="{{ product.name }}"
-           data-price="{{ product.price }}"
+           data-price="{{ product.customer_price }}"
            data-desc="{{ product.description }}"
            data-available="{% if product.available_now %}true{% else %}false{% endif %}"
            data-image="{% if product.image %}{{ product.image.url }}{% endif %}">
@@ -595,7 +595,7 @@ body,
           {% endif %}
 
           <div class="sr-card-foot">
-            <span class="sr-card-price">₹{{ product.price }}</span>
+            <span class="sr-card-price">₹{{ product.customer_price }}</span>
 
             {% if not product.open_status %}
               <button class="sr-add-btn sr-btn-closed" disabled>{% trans "Closed" %}</button>

@@ -4371,16 +4371,29 @@ def search_products(request):
             if store_filter:
                 products = products.filter(store_id=store_filter)
 
+            # Convert queryset to list
+            products = list(products)
+
+            # Minimum price filter
             if min_price:
                 try:
-                    products = products.filter(price__gte=float(min_price))
-                except:
+                    min_value = Decimal(str(min_price))
+                    products = [
+                        p for p in products
+                        if p.customer_price >= min_value
+                    ]
+                except (ValueError, TypeError):
                     pass
 
+            # Maximum price filter
             if max_price:
                 try:
-                    products = products.filter(price__lte=float(max_price))
-                except:
+                    max_value = Decimal(str(max_price))
+                    products = [
+                        p for p in products
+                        if p.customer_price <= max_value
+                    ]
+                except (ValueError, TypeError):
                     pass
 
             # convert queryset to list for sorting
@@ -4391,10 +4404,10 @@ def search_products(request):
             # =========================
 
             if sort == "price_low":
-                products.sort(key=lambda x: float(x.price))
+                products.sort(key=lambda x: x.customer_price)
 
             elif sort == "price_high":
-                products.sort(key=lambda x: -float(x.price))
+                products.sort(key=lambda x: x.customer_price, reverse=True)
 
             elif sort == "newest":
                 products.sort(key=lambda x: -x.id)
