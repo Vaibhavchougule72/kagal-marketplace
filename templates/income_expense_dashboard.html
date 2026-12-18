@@ -259,50 +259,71 @@
 <div class="card p-3 mb-4">
 
     <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
 
-        <table class="table table-bordered table-striped">
-
-            <thead class="table-dark">
+            <thead>
                 <tr>
                     <th>Date</th>
-                    <th>Earned</th>
-                    <th>Expense</th>
-                    <th>Total Profit</th>
+                    <th>LOKA Extra</th>
+                    <th>Commission</th>
+                    <th>Delivery</th>
+                    <th>Handling</th>
+                    <th>Gross Income</th>
+                    <th>Discount</th>
+                    <th>LOKA Money</th>
+                    <th>Net Earned</th>
+                    <th>Gateway Fee</th>
+                    <th>Other Expenses</th>
+                    <th>Total Expense</th>
+                    <th>Profit</th>
                 </tr>
             </thead>
 
             <tbody>
-
-                {% for day in monthly_daily_profit %}
+                {% for row in monthly_daily_profit %}
 
                 <tr>
+                    <td>{{ row.date|date:"d M" }}</td>
+
+                    <td>₹{{ row.loka_extra|floatformat:2 }}</td>
+                    <td>₹{{ row.commission|floatformat:2 }}</td>
+                    <td>₹{{ row.delivery|floatformat:2 }}</td>
+                    <td>₹{{ row.handling|floatformat:2 }}</td>
 
                     <td>
-                        {{ day.date|date:"d M Y" }}
+                        <strong>
+                            ₹{{ row.gross_income|floatformat:2 }}
+                        </strong>
                     </td>
 
-                    <td class="text-success">
-                        ₹{{ day.earned|floatformat:2 }}
+                    <td>₹{{ row.discount|floatformat:2 }}</td>
+                    <td>₹{{ row.loka_money|floatformat:2 }}</td>
+
+                    <td>
+                        <strong>
+                            ₹{{ row.net_earned|floatformat:2 }}
+                        </strong>
                     </td>
 
-                    <td class="text-danger">
-                        ₹{{ day.expense|floatformat:2 }}
+                    <td>₹{{ row.gateway_fee|floatformat:2 }}</td>
+                    <td>₹{{ row.other_expenses|floatformat:2 }}</td>
+
+                    <td>
+                        ₹{{ row.total_expense|floatformat:2 }}
                     </td>
 
-                    <td class="fw-bold {% if day.profit >= 0 %}text-primary{% else %}text-danger{% endif %}">
-                        ₹{{ day.profit|floatformat:2 }}
+                    <td>
+                        <strong>
+                            ₹{{ row.profit|floatformat:2 }}
+                        </strong>
                     </td>
-
                 </tr>
 
                 {% endfor %}
-
             </tbody>
 
         </table>
-
     </div>
-
 </div>
 
 
