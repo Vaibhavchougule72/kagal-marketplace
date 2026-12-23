@@ -2794,14 +2794,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <span>₹${data.price}</span>
                     </div>
 
-                    <button
-                        type="button"
-                        class="combo-add-cart"
-                        data-id="${id}">
-
-                        ADD TO CART
-
-                    </button>
+                    
 
                 `;
 
@@ -2822,22 +2815,19 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // ======================================
-    // UNIFIED COMBO ADD TO CART
+    // MAIN PAGE COMBO ADD TO CART
     // ======================================
 
     document.addEventListener("click", async function(e) {
 
-        const mainButton = e.target.closest(".add-bundle-btn");
-        const popupButton = e.target.closest(".combo-add-cart");
-
-        const button = mainButton || popupButton;
+        const button = e.target.closest(".add-bundle-btn");
 
         if (!button) return;
 
         e.preventDefault();
         e.stopPropagation();
 
-        // Prevent duplicate requests
+        // Prevent multiple requests
         if (button.dataset.adding === "true") return;
 
         const id = button.dataset.id;
@@ -2862,43 +2852,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(data.error || "Unable to add combo");
             }
 
-            // Update cart badge immediately
+            // Update cart badge
             const badge = document.getElementById("cart-count-badge");
 
             if (badge) {
                 badge.textContent = data.cart_count;
             }
 
-            // Update original combo button
-            const originalButton = document.querySelector(
-                '.add-bundle-btn[data-id="' + id + '"]'
-            );
-
-            if (originalButton) {
-
-                originalButton.textContent = "✓ ADDED";
-                originalButton.style.background = "#166534";
-
-            }
-
-            // Update popup button
+            // Confirm addition
             button.textContent = "✓ ADDED";
+            button.style.background = "#166534";
 
-            // Notify other cart UI components
+            // Notify other cart components
             document.dispatchEvent(
                 new CustomEvent("lokaCartUpdated", {
                     detail: data
                 })
             );
-
-            // Close popup after successful addition
-            if (popupButton) {
-
-                setTimeout(function() {
-                    modal.classList.remove("show");
-                }, 600);
-
-            }
 
         } catch (error) {
 
@@ -2906,19 +2876,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             button.textContent = "TRY AGAIN";
 
-        } finally {
-
-            setTimeout(function() {
-
-                button.disabled = false;
-                button.dataset.adding = "false";
-
-                if (button === mainButton) {
-                    button.textContent = "ADD";
-                    button.style.background = "";
-                }
-
-            }, 1200);
+            button.disabled = false;
+            button.dataset.adding = "false";
 
         }
 
