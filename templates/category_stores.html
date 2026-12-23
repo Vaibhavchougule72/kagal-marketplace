@@ -6,18 +6,22 @@
 <style>
 
   .page-wrapper,
-  .main-content {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-  }
+    .main-content {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
 
-  html,
-  body,
-  .cs-page {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-  }
+    .cs-page {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
 
+    html,
+    body,
+    .cs-page {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
   * { box-sizing: border-box; }
 
   /* ── PAGE ── */
@@ -148,7 +152,7 @@
 
   /* ── FILTER CHIPS ── */
   .cs-filter-row {
-    padding: 6px 14px 10px;
+    padding: 6px 14px 8px;
     display: flex;
     gap: 7px;
     overflow-x: auto;
@@ -177,97 +181,56 @@
 
   /* ── STORE LIST ── */
   .cs-store-list {
-    padding: 4px 12px 32px;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
+    padding: 4px 12px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  @media (min-width: 700px) {
-    .cs-store-list { grid-template-columns: 1fr 1fr; }
-  }
-
-  @media (min-width: 1000px) {
-    .cs-store-list { grid-template-columns: repeat(3, 1fr); }
-  }
-
-  /* ── GLASS PHOTO CARD ── */
+  /* ── STORE CARD ── */
   .cs-store-row {
-    position: relative;
-    display: block;
-    height: 188px;
-    border-radius: 20px;
+    background: #fff;
+    border-radius: 14px;
+    border: .5px solid #E0E8DF;
+    display: flex;
+    align-items: stretch;
+    min-height: 140px;
     overflow: hidden;
     text-decoration: none;
-    background: #D9C7A8;
-    box-shadow: 0 6px 18px rgba(26, 58, 22, .16);
+    position: relative;
 
     /* click feel */
     transition: transform .18s cubic-bezier(.2, .8, .2, 1),
-                box-shadow .2s, opacity .25s, filter .25s;
+                box-shadow .2s, border-color .2s, opacity .25s;
     -webkit-tap-highlight-color: transparent;
     will-change: transform;
   }
 
   .cs-store-row:hover:not(.cs-disabled) {
-    box-shadow: 0 8px 24px rgba(26, 58, 22, .24);
+    border-color: #A8C9A5;
+    box-shadow: 0 2px 12px rgba(45, 90, 39, 0.1);
   }
 
-  /* closed store */
   .cs-store-row.cs-disabled {
+    opacity: 0.62;
     cursor: default;
-    filter: grayscale(.85);
-    opacity: .78;
   }
 
   /* press-down */
   .cs-store-row:active:not(.cs-disabled) {
     transform: scale(.97);
-    box-shadow: 0 2px 8px rgba(26, 58, 22, .2);
-  }
-
-  /* photo */
-  .cs-photo {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 58px;
-    background: linear-gradient(135deg, #E6D6B6, #C9B48E);
-  }
-
-  .cs-photo img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform .5s ease;
-  }
-
-  .cs-store-row:hover:not(.cs-disabled) .cs-photo img {
-    transform: scale(1.04);
-  }
-
-  /* soft fade so the glass panel stays readable on any photo */
-  .cs-photo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(10, 25, 8, .42) 0%, rgba(10, 25, 8, 0) 58%);
+    box-shadow: 0 1px 4px rgba(45, 90, 39, .15);
   }
 
   /* ripple */
   .cs-ripple {
     position: absolute;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .35);
+    background: rgba(45, 90, 39, .18);
     transform: scale(0);
     animation: cs-ripple .55s ease-out forwards;
     pointer-events: none;
-    z-index: 4;
+    z-index: 2;
   }
 
   @keyframes cs-ripple {
@@ -277,7 +240,8 @@
   /* selected card while navigating */
   .cs-store-row.cs-selected {
     transform: scale(1.02);
-    box-shadow: 0 0 0 3px #2D5A27, 0 10px 26px rgba(45, 90, 39, .35);
+    border-color: #2D5A27;
+    box-shadow: 0 6px 20px rgba(45, 90, 39, .25);
     z-index: 3;
   }
 
@@ -302,125 +266,123 @@
 
   @media (prefers-reduced-motion: reduce) {
     .cs-store-row,
-    .cs-photo img,
     .cs-ripple { transition: none; animation: none; }
   }
 
-  /* TOP RATED ribbon */
   .cs-top-rated {
     position: absolute;
     top: 0;
     right: 0;
-    z-index: 3;
     background: #E8621A;
     color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 5px 12px;
-    border-bottom-left-radius: 14px;
-    letter-spacing: 0.06em;
-    box-shadow: 0 2px 8px rgba(232, 98, 26, .35);
+    font-size: 9px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-bottom-left-radius: 10px;
+    letter-spacing: 0.05em;
   }
 
-  /* frosted info panel */
-  .cs-glass {
-    position: absolute;
-    left: 9px;
-    right: 9px;
-    bottom: 9px;
-    z-index: 2;
-    padding: 10px 12px 10px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, .78);
-    border: 1px solid rgba(255, 255, 255, .65);
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, .14);
-  }
-
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .cs-glass { background: rgba(255, 255, 255, .95); }
-  }
-
-  .cs-glass-top {
+  .cs-store-image {
+    width: 128px;
+    min-width: 128px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: center;
+    align-self: center;
+    padding: 4px;
+    flex-shrink: 0;
+    font-size: 40px;
   }
 
-  .cs-glass h3 {
-    font-size: 17px;
+  .cs-store-image img {
+    width: 120px;
+    height: 132px;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
+  }
+
+  @media (max-width: 576px) {
+    .cs-store-row { min-height: 136px; }
+    .cs-store-image { width: 124px; min-width: 124px; }
+    .cs-store-image img { width: 116px; height: 128px; }
+  }
+
+  .cs-store-info {
+    flex: 1;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .cs-store-info h3 {
+    font-size: 18px;
     font-weight: 700;
     color: #1B5E20;
     line-height: 1.25;
-    margin: 0;
+    margin: 0 0 6px;
     letter-spacing: 0.2px;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .cs-rating-pill {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    flex-shrink: 0;
-    font-size: 13px;
+    gap: 4px;
+    font-size: 15px;
     font-weight: 700;
     color: #fff;
+    margin-bottom: 4px;
     background: #2E7D32;
-    padding: 3px 9px;
+    padding: 3px 10px;
     border-radius: 20px;
-    white-space: nowrap;
+    width: fit-content;
   }
 
-  .cs-rating-pill .cs-star { color: #FFD54F; font-size: 12px; }
-  .cs-rating-pill small { font-size: 11px; font-weight: 500; opacity: .85; }
-
-  .cs-glass-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-top: 7px;
-  }
+  .cs-rating-pill .cs-star { color: #FFD54F; font-size: 13px; }
 
   .cs-store-meta {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    margin-bottom: 2px;
   }
 
   .cs-open-badge {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     background: #EAF5E8;
     color: #2D6B27;
-    padding: 3px 10px;
+    padding: 3px 9px;
     border-radius: 20px;
   }
 
   .cs-closed-badge {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     background: #FDF1EB;
     color: #C05018;
-    padding: 3px 10px;
+    padding: 3px 9px;
     border-radius: 20px;
   }
 
-  .cs-next-open { font-size: 11px; color: #6B7B69; }
+  .cs-next-open { font-size: 11px; color: #9AA899; }
 
-  .cs-price { font-size: 12px; color: #5F6F5D; white-space: nowrap; }
-  .cs-price strong { color: #1A2E19; font-weight: 700; }
+  .cs-store-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 5px;
+  }
+
+  .cs-price { font-size: 12px; color: #7A8A78; }
+  .cs-price strong { color: #1A2E19; font-weight: 500; }
+  .cs-items { font-size: 11px; color: #9AA899; }
 
   /* ── EMPTY STATE ── */
   .cs-empty {
-    grid-column: 1 / -1;
     text-align: center;
     padding: 48px 24px;
     color: #9AA899;
@@ -492,7 +454,6 @@
 
     <a href="{% if store.is_open %}{% url 'store_detail' store.id %}?category={{ category.id }}{% else %}#{% endif %}"
        class="cs-store-row {% if not store.is_open %}cs-disabled{% endif %}"
-       data-index="{{ forloop.counter0 }}"
        data-open="{% if store.is_open %}1{% else %}0{% endif %}"
        data-name="{{ store.name|lower }}"
        data-rating="{{ store.average_rating|default:'0' }}"
@@ -500,57 +461,52 @@
        data-priority="{{ store.category_priority }}"
        data-distance="{{ store.customer_distance|default_if_none:'' }}">
 
-      <!-- PHOTO -->
-      <div class="cs-photo">
+      {% if store.total_ratings > 0 and store.average_rating >= 4.5 %}
+        <div class="cs-top-rated">TOP RATED</div>
+      {% endif %}
+
+      <!-- IMAGE -->
+      <div class="cs-store-image">
         {% if store.image %}
-          <img src="{{ store.image.url }}" alt="{{ store.name }}" loading="lazy">
+          <img src="{{ store.image.url }}" alt="{{ store.name }}">
         {% else %}
           &#127859;
         {% endif %}
       </div>
 
-      {% if store.total_ratings > 0 and store.average_rating >= 4.5 %}
-        <div class="cs-top-rated">TOP RATED</div>
-      {% endif %}
+      <!-- INFO -->
+      <div class="cs-store-info">
 
-      <!-- FROSTED INFO PANEL -->
-      <div class="cs-glass">
+        <h3>{{ store.name }}</h3>
 
-        <div class="cs-glass-top">
+        {% if store.total_ratings > 0 %}
+        <div class="cs-rating-pill">
+          <span class="cs-star">&#9733;</span>
+          {{ store.average_rating }}
+          <span>({{ store.total_ratings }})</span>
+        </div>
+        {% endif %}
 
-          <h3>{{ store.name }}</h3>
-
-          {% if store.total_ratings > 0 %}
-          <div class="cs-rating-pill">
-            <span class="cs-star">&#9733;</span>
-            {{ store.average_rating }}
-            <small>({{ store.total_ratings }})</small>
-          </div>
+        <div class="cs-store-meta">
+          {% if store.is_open %}
+            <div class="cs-open-badge">{% trans "Open now" %}</div>
+          {% else %}
+            <div class="cs-closed-badge">{% trans "Closed" %}</div>
+            <div class="cs-next-open">{% trans "Opens at" %} {{ store.next_open_time }}</div>
           {% endif %}
-
         </div>
 
-        <div class="cs-glass-bottom">
-
-          <div class="cs-store-meta">
-            {% if store.is_open %}
-              <div class="cs-open-badge">{% trans "Open now" %}</div>
-            {% else %}
-              <div class="cs-closed-badge">{% trans "Closed" %}</div>
-              <div class="cs-next-open">{% trans "Opens at" %} {{ store.next_open_time }}</div>
-            {% endif %}
-          </div>
-
+        <div class="cs-store-bottom">
           <div class="cs-price">
             {% trans "From" %} <strong>&#8377;{{ store.min_price|default:"0" }}</strong>
-            &middot;
+          </div>
+          <div class="cs-items">
             {% if store.total_products > 20 %}
               {% trans "20+ items" %}
             {% else %}
               {{ store.total_products }} {% trans "items" %}
             {% endif %}
           </div>
-
         </div>
 
       </div>
@@ -591,9 +547,11 @@
 
   var currentFilter = 'all';
 
-  /* ── sorting helpers ── */
+  function render() {
+    var query = input.value.trim().toLowerCase();
+    var sorted = cards.slice();
 
-  function comparePriority(a, b) {
+    function comparePriority(a, b) {
 
     var pa = parseInt(a.dataset.priority);
     var pb = parseInt(b.dataset.priority);
@@ -603,18 +561,18 @@
 
     // Admin-prioritized stores always come first
     if (aAdmin !== bAdmin) {
-      return aAdmin ? -1 : 1;
+        return aAdmin ? -1 : 1;
     }
 
     // Admin stores follow their assigned priority
     if (aAdmin && bAdmin) {
-      return pa - pb;
+        return pa - pb;
     }
 
     return 0;
-  }
+}
 
-  function compareDistance(a, b) {
+function compareDistance(a, b) {
 
     var da = parseFloat(a.dataset.distance);
     var db = parseFloat(b.dataset.distance);
@@ -623,55 +581,50 @@
     if (!Number.isFinite(db)) db = Infinity;
 
     return da - db;
-  }
+}
 
-  function render() {
-    var query = input.value.trim().toLowerCase();
-    var sorted = cards.slice();
+if (currentFilter === 'top_rated') {
 
-    if (currentFilter === 'top_rated') {
-
-      sorted.sort(function (a, b) {
+    sorted.sort(function (a, b) {
 
         var priorityDiff = comparePriority(a, b);
+
         if (priorityDiff !== 0) return priorityDiff;
 
         var ratingDiff =
-          parseFloat(b.dataset.rating) -
-          parseFloat(a.dataset.rating);
+            parseFloat(b.dataset.rating) -
+            parseFloat(a.dataset.rating);
+
         if (ratingDiff !== 0) return ratingDiff;
 
         var distanceDiff = compareDistance(a, b);
+
         if (distanceDiff !== 0) return distanceDiff;
 
         return a.dataset.name.localeCompare(b.dataset.name);
-      });
+    });
 
-    } else if (currentFilter === 'lowest_price') {
+} else if (currentFilter === 'lowest_price') {
 
-      sorted.sort(function (a, b) {
+    sorted.sort(function (a, b) {
 
         var priorityDiff = comparePriority(a, b);
+
         if (priorityDiff !== 0) return priorityDiff;
 
         var priceDiff =
-          parseFloat(a.dataset.price) -
-          parseFloat(b.dataset.price);
+            parseFloat(a.dataset.price) -
+            parseFloat(b.dataset.price);
+
         if (priceDiff !== 0) return priceDiff;
 
         var distanceDiff = compareDistance(a, b);
+
         if (distanceDiff !== 0) return distanceDiff;
 
         return a.dataset.name.localeCompare(b.dataset.name);
-      });
-
-    } else {
-
-      // All / Open now: back to the order the server sent
-      sorted.sort(function (a, b) {
-        return Number(a.dataset.index) - Number(b.dataset.index);
-      });
-    }
+    });
+}
 
     // re-insert in new order (before the empty-state blocks)
     sorted.forEach(function (card) { list.insertBefore(card, noFilter); });
