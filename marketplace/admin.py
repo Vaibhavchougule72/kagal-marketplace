@@ -915,6 +915,15 @@ class OrderItemInline(admin.TabularInline):
         "bundle_name",
         "quantity",
         "price",
+        "store_price",
+        "loka_extra",
+        "original_price",
+        "discount_amount",
+    )
+
+    readonly_fields = (
+        "store_price",
+        "loka_extra",
         "original_price",
         "discount_amount",
     )
@@ -1053,15 +1062,53 @@ class OrderAdmin(admin.ModelAdmin):
         "customer_name",
         "phone",
         "total",
+        "store_sales_display",
+        "total_loka_extra",
+        "commission_amount",
+        "payment_gateway_fee",
         "status",
         "payment_method",
         "created_at",
-        "pdf_buttons",   # ✅ ADD THIS
+        "pdf_buttons",
     )
+
+    @admin.display(description="Store Sales")
+    def store_sales_display(self, obj):
+
+        total = 0
+
+        for item in obj.items.all():
+
+            if item.store_price is not None:
+                store_price = item.store_price
+
+            elif item.original_price is not None:
+                store_price = item.original_price
+
+            else:
+                store_price = item.price
+
+            total += store_price * item.quantity
+
+        return f"₹{total:.2f}"
 
     list_filter = ("status", "payment_method", "created_at")
     search_fields = ("customer_name", "phone", "id")
-    readonly_fields = ("created_at", "pdf_buttons")
+    readonly_fields = (
+        "created_at",
+        "pdf_buttons",
+        "subtotal",
+        "discount",
+        "store_offer_discount",
+        "loka_money_used",
+        "final_subtotal",
+        "total_before_loka_money",
+        "total_loka_extra",
+        "commission_percent",
+        "commission_amount",
+        "payment_gateway_fee",
+        "total",
+    )
 
     fieldsets = (
         ("Customer Info", {
@@ -1076,15 +1123,23 @@ class OrderAdmin(admin.ModelAdmin):
             )
         }),
 
-        ("Payment Info", {
+        ("Payment & Accounting Info", {
             "fields": (
                 "subtotal",
+                "discount",
+                "store_offer_discount",
+                "loka_money_used",
+                "final_subtotal",
+                "total_before_loka_money",
                 "delivery_fee",
                 "handling_fee",
                 "total",
                 "payment_method",
                 "payment_id",
                 "commission_percent",
+                "commission_amount",
+                "total_loka_extra",
+                "payment_gateway_fee",
             )
         }),
 
@@ -1123,7 +1178,7 @@ class OrderAdmin(admin.ModelAdmin):
     # 🔥 CRITICAL DEBUG PART
     def get_queryset(self, request):
         try:
-            qs = super().get_queryset(request)
+            qs = super().get_queryset(request).prefetch_related("items")
 
             # Force DB query (important)
             list(qs[:2])

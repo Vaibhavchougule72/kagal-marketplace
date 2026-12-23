@@ -509,6 +509,45 @@ class Order(models.Model):
     coupon_code = models.CharField(max_length=20, null=True, blank=True)
     total = models.DecimalField(max_digits=10, decimal_places=2)
 
+    # Final subtotal after all discounts
+    final_subtotal = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # Total before deducting LOKA Money
+    total_before_loka_money = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # Total LOKA Extra earned across all products
+    total_loka_extra = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # LOKA commission earned on this order
+    commission_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # Estimated payment gateway fee (2.5%)
+    payment_gateway_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
     payment_method = models.CharField(max_length=10, choices=PAYMENT_CHOICES)
 
     payment_id = models.CharField(max_length=200, null=True, blank=True)
@@ -1037,6 +1076,30 @@ class PendingOrder(models.Model):
         max_digits=10,
         decimal_places=2,
         default=0
+    )
+
+    # Final subtotal after all discounts
+    final_subtotal = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # Total before deducting LOKA Money
+    total_before_loka_money = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    # Total LOKA Extra earned across all products
+    total_loka_extra = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
     )
 
     coupon_code = models.CharField(max_length=20, null=True, blank=True)

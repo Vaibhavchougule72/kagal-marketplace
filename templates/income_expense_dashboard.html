@@ -71,7 +71,7 @@
                 ₹{{ payment_gateway_fee|floatformat:2 }}
             </h3>
             <small class="text-muted">
-                Automatically calculated on total turnover
+                Estimated fee saved per order on online payment collected
             </small>
         </div>
     </div>
@@ -191,10 +191,10 @@
                     <th>LOKA Extra</th>
                     <th>Discount</th>
                     <th>LOKA Money Used</th>
-                    <th>Total Earned</th>
+                    <th>Gateway Fee</th>
+                    <th>Net LOKA Income</th>
                 </tr>
             </thead>
-
             <tbody>
 
                 {% for item in today_order_income %}
@@ -224,6 +224,10 @@
                         ₹{{ item.loka_money_used|floatformat:2 }}
                     </td>
 
+                    <td class="text-danger">
+                        ₹{{ item.gateway_fee|floatformat:2 }}
+                    </td>
+
                     <td class="fw-bold text-primary">
                         ₹{{ item.earned|floatformat:2 }}
                     </td>
@@ -232,7 +236,7 @@
                 {% empty %}
 
                 <tr>
-                    <td colspan="10" class="text-center">
+                    <td colspan="11" class="text-center">
                         No orders today.
                     </td>
                 </tr>

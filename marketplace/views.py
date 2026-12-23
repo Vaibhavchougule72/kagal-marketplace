@@ -336,6 +336,20 @@ def get_store_offer_details(store, subtotal):
 def to_paise(amount):
     return int((Decimal(amount) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
+def calculate_order_loka_extra(order):
+    total = Decimal("0.00")
+
+    for item in order.items.all():
+        item_extra = Decimal(str(item.loka_extra or 0))
+        quantity = Decimal(str(item.quantity or 0))
+
+        total += item_extra * quantity
+
+    return total.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
+
 
 def send_sms(*args, **kwargs):
     return True  # dummy function (prevents crash)
@@ -2819,12 +2833,16 @@ def checkout(request):
                 store_offer_discount
             )
 
-            # FINAL TOTAL
+            # FINAL SUBTOTAL AFTER DISCOUNT
+            final_subtotal = (
+                subtotal - applied_discount
+            )
+
+            # TOTAL BEFORE LOKA MONEY
             total_before_loka_money = (
-                subtotal
+                final_subtotal
                 + delivery_fee
                 + handling_fee
-                - applied_discount
             ).quantize(
                 Decimal("1"),
                 rounding=ROUND_HALF_UP
@@ -2905,6 +2923,8 @@ def checkout(request):
                         discount=discount,
                         store_offer_discount=store_offer_discount,
                         loka_money_used=loka_money_used,
+                        final_subtotal=final_subtotal,
+                        total_before_loka_money=total_before_loka_money,
                         coupon_code=coupon_code,
                         total=total,
                         payment_method="COD",
@@ -2997,6 +3017,14 @@ def checkout(request):
                                     # no discount
                                     discount_amount=0
                                 )
+
+                    order.total_loka_extra = calculate_order_loka_extra(order)
+
+                    order.save(update_fields=[
+                        "total_loka_extra"
+                    ])
+
+                    
 
                     if customer and not selected_saved_address and order.items.exists():
                         save_customer_delivery_address(
@@ -3130,6 +3158,29 @@ def checkout(request):
                     copy.deepcopy(items)
                 )
 
+                # =====================================
+                # CALCULATE TOTAL LOKA EXTRA
+                # =====================================
+
+                total_loka_extra = Decimal("0.00")
+
+                for item_id, cart_item in cart_snapshot["items"].items():
+
+                    quantity = safe_qty(
+                        cart_item.get("quantity", 1)
+                    )
+
+                    item_extra = Decimal(
+                        str(cart_item.get("loka_extra", 0))
+                    )
+
+                    total_loka_extra += item_extra * quantity
+
+                total_loka_extra = total_loka_extra.quantize(
+                    Decimal("0.01"),
+                    rounding=ROUND_HALF_UP
+                )
+
                 # ALWAYS CREATE NEW PENDING ORDER
                 pending = PendingOrder.objects.create(
                     store_id=store_id,
@@ -3154,6 +3205,10 @@ def checkout(request):
 
                     coupon_code=coupon_code,
                     total=total,
+
+                    final_subtotal=final_subtotal,
+                    total_before_loka_money=total_before_loka_money,
+                    total_loka_extra=total_loka_extra,
 
                     payment_method="UPI",
 
@@ -3435,6 +3490,9 @@ def razorpay_webhook(request):
                 loka_money_used=pending.loka_money_used,
                 coupon_code=pending.coupon_code,
                 total=pending.total,
+                final_subtotal=pending.final_subtotal,
+                total_before_loka_money=pending.total_before_loka_money,
+                total_loka_extra=pending.total_loka_extra,
                 payment_method="UPI",
                 payment_id=razorpay_payment_id,
                 status="REQUEST_SUBMITTED"
@@ -3619,6 +3677,73 @@ def razorpay_webhook(request):
                 return HttpResponse(status=400)
 
             # -----------------------------------
+            # CALCULATE LOKA COMMISSION
+            # -----------------------------------
+
+            store_sales = Decimal("0.00")
+
+            for order_item in order.items.all():
+
+                # Use saved store price snapshot.
+                # For bundles, fall back to original_price.
+                if order_item.store_price is not None:
+                    item_store_price = order_item.store_price
+
+                elif order_item.original_price is not None:
+                    item_store_price = order_item.original_price
+
+                else:
+                    item_store_price = order_item.price
+
+                store_sales += (
+                    Decimal(str(item_store_price))
+                    * Decimal(str(order_item.quantity))
+                )
+
+            commission_amount = (
+                store_sales
+                * order.commission_percent
+                / Decimal("100")
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+
+            # -----------------------------------
+            # CALCULATE PAYMENT GATEWAY FEE
+            # -----------------------------------
+
+            payment_gateway_fee = (
+                order.total * Decimal("0.025")
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+
+            # -----------------------------------
+            # SAVE ACCOUNTING VALUES
+            # -----------------------------------
+
+            order.commission_amount = commission_amount
+            order.payment_gateway_fee = payment_gateway_fee
+
+            order.save(update_fields=[
+                "commission_amount",
+                "payment_gateway_fee"
+            ])
+
+            logger.info(
+                "Order accounting saved | Order: %s | "
+                "Store Sales: %s | Commission: %s | Gateway Fee: %s",
+                order.id,
+                store_sales,
+                commission_amount,
+                payment_gateway_fee
+            )
+
+            # -----------------------------------
             # SAVE CUSTOMER DELIVERY ADDRESS
             # -----------------------------------
             if pending.customer and order.items.exists():
@@ -3798,6 +3923,12 @@ logger = logging.getLogger(__name__)
                         handling_fee=getattr(pending, "handling_fee", 0),
                         discount=pending.discount,
                         store_offer_discount=pending.store_offer_discount,
+
+                        loka_money_used=pending.loka_money_used,
+                        final_subtotal=pending.final_subtotal,
+                        total_before_loka_money=pending.total_before_loka_money,
+                        total_loka_extra=pending.total_loka_extra,
+
                         coupon_code=pending.coupon_code,
                         total=pending.total,
                         payment_method="COD",
@@ -3871,6 +4002,12 @@ logger = logging.getLogger(__name__)
                                 price=Decimal(str(item.get("price", 0))),
                                 quantity=int(item.get("quantity", 1))
                             )
+                # SAVE ACTUAL TOTAL LOKA EXTRA
+                order.total_loka_extra = calculate_order_loka_extra(order)
+
+                order.save(update_fields=[
+                    "total_loka_extra"
+                ])
 
                 # Safety: no items
                 if not order.items.exists():
@@ -8202,17 +8339,16 @@ def income_expense_dashboard(request):
     total_commission = Decimal("0.00")
     total_delivery_fee = Decimal("0.00")
     total_handling_fee = Decimal("0.00")
+    payment_gateway_fee = Decimal("0.00")
 
     for order in orders:
 
         order_store_sales = Decimal("0.00")
-        order_loka_extra = Decimal("0.00")
 
         for item in order.items.all():
 
-            quantity = item.quantity or 0
+            quantity = Decimal(str(item.quantity or 0))
 
-            # Actual store selling price
             store_price = (
                 item.store_price
                 if item.store_price is not None
@@ -8225,34 +8361,18 @@ def income_expense_dashboard(request):
 
             store_price = Decimal(str(store_price or 0))
 
-            order_store_sales += (
-                store_price * quantity
-            )
+            order_store_sales += store_price * quantity
 
-            # LOKA Extra
-            customer_price = Decimal(str(item.price or 0))
-
-            loka_extra = max(
-                customer_price - store_price,
-                Decimal("0.00")
-            )
-
-            order_loka_extra += loka_extra * quantity
-
-        
         total_store_sales += order_store_sales
-        total_loka_extra += order_loka_extra
 
-        # Commission on actual store selling prices
-        if order.store:
+        # Use saved order-level accounting values
+        total_loka_extra += Decimal(
+            str(order.total_loka_extra or 0)
+        )
 
-            commission_percent = Decimal(
-                str(order.commission_percent or 0)
-            )
-
-            total_commission += (
-                order_store_sales * commission_percent
-            ) / Decimal("100")
+        total_commission += Decimal(
+            str(order.commission_amount or 0)
+        )
 
         total_delivery_fee += Decimal(
             str(order.delivery_fee or 0)
@@ -8260,6 +8380,10 @@ def income_expense_dashboard(request):
 
         total_handling_fee += Decimal(
             str(order.handling_fee or 0)
+        )
+
+        payment_gateway_fee += Decimal(
+            str(order.payment_gateway_fee or 0)
         )
 
         # =========================
@@ -8273,14 +8397,6 @@ def income_expense_dashboard(request):
         ),
         Decimal("0.00")
     )
-
-    # =========================
-    # PAYMENT GATEWAY EXPENSE
-    # =========================
-
-    payment_gateway_fee = (
-        total_turnover * Decimal("2.5")
-    ) / Decimal("100")
 
     # =========================
     # TOTAL LOKA INCOME
@@ -8350,11 +8466,10 @@ def income_expense_dashboard(request):
     for order in today_orders:
 
         order_store_sales = Decimal("0.00")
-        order_loka_extra = Decimal("0.00")
 
         for item in order.items.all():
 
-            quantity = item.quantity or 0
+            quantity = Decimal(str(item.quantity or 0))
 
             store_price = (
                 item.store_price
@@ -8370,19 +8485,17 @@ def income_expense_dashboard(request):
 
             order_store_sales += store_price * quantity
 
-            loka_extra = Decimal(
-                str(getattr(item, "loka_extra", 0) or 0)
-            )
-
-            order_loka_extra += loka_extra * quantity
-
-        commission_percent = Decimal(
-            str(order.commission_percent or 0)
+        order_commission = Decimal(
+            str(order.commission_amount or 0)
         )
 
-        order_commission = (
-            order_store_sales * commission_percent
-        ) / Decimal("100")
+        order_loka_extra = Decimal(
+            str(order.total_loka_extra or 0)
+        )
+
+        gateway_fee = Decimal(
+            str(order.payment_gateway_fee or 0)
+        )
 
         delivery = Decimal(str(order.delivery_fee or 0))
         handling = Decimal(str(order.handling_fee or 0))
@@ -8415,6 +8528,7 @@ def income_expense_dashboard(request):
             "loka_extra": order_loka_extra,
             "discount": discount,
             "loka_money_used": loka_money_used,
+            "gateway_fee": gateway_fee,
             "earned": earned,
         })
 
@@ -8486,43 +8600,13 @@ def income_expense_dashboard(request):
 
         row = monthly_daily_profit[order_date]
 
-        order_store_sales = Decimal("0.00")
-        order_loka_extra = Decimal("0.00")
-
-        for item in order.items.all():
-
-            quantity = item.quantity or 0
-
-            store_price = (
-                item.store_price
-                if item.store_price is not None
-                else (
-                    item.original_price
-                    if item.original_price is not None
-                    else item.price
-                )
-            )
-
-            store_price = Decimal(str(store_price or 0))
-            customer_price = Decimal(str(item.price or 0))
-
-            order_store_sales += store_price * quantity
-
-            # LOKA Extra = Customer Price - Store Price
-            loka_extra = max(
-                customer_price - store_price,
-                Decimal("0.00")
-            )
-
-            order_loka_extra += loka_extra * quantity
-
-        commission_percent = Decimal(
-            str(order.commission_percent or 0)
+        order_loka_extra = Decimal(
+            str(order.total_loka_extra or 0)
         )
 
-        order_commission = (
-            order_store_sales * commission_percent
-        ) / Decimal("100")
+        order_commission = Decimal(
+            str(order.commission_amount or 0)
+        )
 
         order_delivery = Decimal(
             str(order.delivery_fee or 0)
@@ -8541,6 +8625,10 @@ def income_expense_dashboard(request):
             str(order.loka_money_used or 0)
         )
 
+        order_gateway_fee = Decimal(
+            str(order.payment_gateway_fee or 0)
+        )
+
         order_gross_income = (
             order_loka_extra
             + order_commission
@@ -8553,11 +8641,6 @@ def income_expense_dashboard(request):
             - order_discount
             - order_loka_money
         )
-
-        order_gateway_fee = (
-            Decimal(str(order.subtotal or 0))
-            * Decimal("2.5")
-        ) / Decimal("100")
 
         row["loka_extra"] += order_loka_extra
         row["commission"] += order_commission
