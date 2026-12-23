@@ -2191,23 +2191,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 700);
     });
 
-    /* ── Bundle add ── */
-    document.querySelectorAll('.add-bundle-btn').forEach(function(btn){
-        btn.addEventListener('click', function(){
-            var id = btn.getAttribute('data-id');
-            fetch('/add-bundle/' + id + '/', { credentials:'same-origin' })
-                .then(function(r){ return r.json(); })
-                .then(function(data){
-                    if(data.success){
-                        btn.textContent = '✓';
-                        btn.style.background = '#166534';
-                        setTimeout(function(){ btn.textContent = 'ADD'; btn.style.background = ''; }, 1200);
-                        var badge = document.getElementById('cart-count-badge');
-                        if(badge) badge.textContent = data.cart_count;
-                    }
-                });
-        });
-    });
+    
 
 })();
 
@@ -2837,16 +2821,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // ADD TO CART FROM COMBO POPUP
-    modalBody.addEventListener("click", async function(e) {
+    // ======================================
+    // UNIFIED COMBO ADD TO CART
+    // ======================================
 
-        const button = e.target.closest(".combo-add-cart");
+    document.addEventListener("click", async function(e) {
 
-        if (!button || button.disabled) return;
+        const mainButton = e.target.closest(".add-bundle-btn");
+        const popupButton = e.target.closest(".combo-add-cart");
+
+        const button = mainButton || popupButton;
+
+        if (!button) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Prevent duplicate requests
+        if (button.dataset.adding === "true") return;
 
         const id = button.dataset.id;
 
-        // Prevent multiple clicks
+        button.dataset.adding = "true";
         button.disabled = true;
         button.textContent = "ADDING...";
 
@@ -2855,6 +2851,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const response = await fetch(
                 "/add-bundle/" + id + "/",
                 {
+                    method: "GET",
                     credentials: "same-origin"
                 }
             );
@@ -2865,25 +2862,63 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(data.error || "Unable to add combo");
             }
 
-            // Update cart badge
+            // Update cart badge immediately
             const badge = document.getElementById("cart-count-badge");
 
             if (badge) {
                 badge.textContent = data.cart_count;
             }
 
+            // Update original combo button
+            const originalButton = document.querySelector(
+                '.add-bundle-btn[data-id="' + id + '"]'
+            );
+
+            if (originalButton) {
+
+                originalButton.textContent = "✓ ADDED";
+                originalButton.style.background = "#166534";
+
+            }
+
+            // Update popup button
             button.textContent = "✓ ADDED";
 
-            setTimeout(function() {
-                modal.classList.remove("show");
-            }, 500);
+            // Notify other cart UI components
+            document.dispatchEvent(
+                new CustomEvent("lokaCartUpdated", {
+                    detail: data
+                })
+            );
+
+            // Close popup after successful addition
+            if (popupButton) {
+
+                setTimeout(function() {
+                    modal.classList.remove("show");
+                }, 600);
+
+            }
 
         } catch (error) {
 
-            console.error("Combo add error:", error);
+            console.error("Bundle add failed:", error);
 
-            button.disabled = false;
             button.textContent = "TRY AGAIN";
+
+        } finally {
+
+            setTimeout(function() {
+
+                button.disabled = false;
+                button.dataset.adding = "false";
+
+                if (button === mainButton) {
+                    button.textContent = "ADD";
+                    button.style.background = "";
+                }
+
+            }, 1200);
 
         }
 
