@@ -2837,24 +2837,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // ADD TO CART
-    modalBody.addEventListener("click", function(e) {
+    // ADD TO CART FROM COMBO POPUP
+    modalBody.addEventListener("click", async function(e) {
 
         const button = e.target.closest(".combo-add-cart");
 
-        if (!button) return;
+        if (!button || button.disabled) return;
 
         const id = button.dataset.id;
 
-        const existingAddButton = document.querySelector(
-            '.add-bundle-btn[data-id="' + id + '"]'
-        );
+        // Prevent multiple clicks
+        button.disabled = true;
+        button.textContent = "ADDING...";
 
-        if (existingAddButton) {
-            existingAddButton.click();
+        try {
+
+            const response = await fetch(
+                "/add-bundle/" + id + "/",
+                {
+                    credentials: "same-origin"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "Unable to add combo");
+            }
+
+            // Update cart badge
+            const badge = document.getElementById("cart-count-badge");
+
+            if (badge) {
+                badge.textContent = data.cart_count;
+            }
+
+            button.textContent = "✓ ADDED";
+
+            setTimeout(function() {
+                modal.classList.remove("show");
+            }, 500);
+
+        } catch (error) {
+
+            console.error("Combo add error:", error);
+
+            button.disabled = false;
+            button.textContent = "TRY AGAIN";
+
         }
-
-        modal.classList.remove("show");
 
     });
 
