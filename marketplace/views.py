@@ -5821,28 +5821,34 @@ def check_free_delivery(request):
 
 def combo_detail(request, combo_id):
 
-    combo = Bundle.objects.get(id=combo_id)
-
-    if not is_store_open_cached(combo.store):
-        return JsonResponse({
-            "error": "Store is currently closed"
-        }, status=400)
+    combo = get_object_or_404(
+        Bundle.objects.prefetch_related(
+            "items__product"
+        ),
+        id=combo_id,
+        is_active=True,
+        store__is_visible=True
+    )
 
     items = []
 
     for item in combo.items.all():
 
+        product = item.product
+
         items.append({
-            "name": item.bundle_name,
-            "price": float(item.product.price),
+            "name": (
+                product.name
+                if product else item.bundle_name
+            ),
             "qty": item.quantity
         })
 
     return JsonResponse({
         "name": combo.name,
+        "price": float(combo.price),
         "items": items
     })
-
 
 import random
 

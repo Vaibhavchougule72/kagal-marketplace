@@ -1531,6 +1531,127 @@ body{
         display: none !important;
     }
 }
+
+
+/* COMBO DETAILS MODAL */
+
+.combo-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0,0,0,.55);
+    backdrop-filter: blur(4px);
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 18px;
+}
+
+.combo-modal.show {
+    display: flex;
+}
+
+.combo-modal-content {
+    position: relative;
+    background: #fff;
+    width: 100%;
+    max-width: 420px;
+    max-height: 85vh;
+    overflow-y: auto;
+
+    border-radius: 22px;
+    padding: 22px;
+
+    animation: comboPopup .25s ease;
+}
+
+@keyframes comboPopup {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.combo-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+
+    width: 34px;
+    height: 34px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: #f3f4f6;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.combo-modal-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 18px;
+    padding-right: 30px;
+    color: #111;
+}
+
+.combo-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+
+    font-size: 14px;
+    color: #333;
+}
+
+.combo-item-qty {
+    background: #fff7ed;
+    color: #92400e;
+
+    padding: 4px 10px;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.combo-total {
+    display: flex;
+    justify-content: space-between;
+
+    margin-top: 18px;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.combo-add-cart {
+    width: 100%;
+    margin-top: 18px;
+
+    padding: 13px;
+
+    background: #2d7a3a;
+    color: white;
+
+    border: none;
+    border-radius: 12px;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
 </style>
 
 <!-- ══════════════════════════════════════════
@@ -1687,7 +1808,9 @@ body{
 
     <div class="sd-featured-scroll">
         {% for bundle in bundles %}
-        <div class="sd-feat-card">
+        <div class="sd-feat-card combo-card"
+            data-id="{{ bundle.id }}"
+            style="cursor:pointer;">
             {% if bundle.image %}
                 <img src="{{ bundle.image.url }}" alt="{{ bundle.name }}" class="sd-feat-img" loading="lazy">
             {% else %}
@@ -1698,11 +1821,39 @@ body{
                 <div class="sd-feat-name">{{ bundle.name }}</div>
                 <div class="sd-feat-bottom">
                     <div class="sd-feat-price">₹{{ bundle.price|floatformat:0 }}</div>
-                    <button class="sd-feat-add add-bundle-btn" data-id="{{ bundle.id }}">ADD</button>
+                    <button
+                        type="button"
+                        class="sd-feat-add add-bundle-btn"
+                        data-id="{{ bundle.id }}">
+                        ADD
+                    </button>
                 </div>
             </div>
         </div>
         {% endfor %}
+    </div>
+
+    <!-- COMBO DETAILS MODAL -->
+    <div id="comboModal" class="combo-modal">
+
+        <div class="combo-modal-content">
+
+            <button type="button"
+                    class="combo-close"
+                    id="comboClose">
+                &times;
+            </button>
+
+            <div id="comboModalBody">
+
+                <div class="combo-loading">
+                    Loading combo details...
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
 
 </div>
@@ -2583,6 +2734,144 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+
+/* COMBO DETAILS POPUP */
+
+(function() {
+
+    const modal = document.getElementById("comboModal");
+    const modalBody = document.getElementById("comboModalBody");
+    const closeBtn = document.getElementById("comboClose");
+
+    if (!modal || !modalBody) return;
+
+    // OPEN COMBO DETAILS
+    document.querySelectorAll(".combo-card").forEach(function(card) {
+
+        card.addEventListener("click", function(e) {
+
+            // ADD button should continue its normal operation
+            if (e.target.closest(".add-bundle-btn")) return;
+
+            const id = card.dataset.id;
+
+            modal.classList.add("show");
+
+            modalBody.innerHTML = `
+                <div class="combo-loading">
+                    Loading combo details...
+                </div>
+            `;
+
+            fetch("/combo-detail/" + id + "/", {
+                credentials: "same-origin"
+            })
+
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Unable to load combo");
+                }
+
+                return response.json();
+            })
+
+            .then(data => {
+
+                let itemsHTML = "";
+
+                data.items.forEach(function(item) {
+
+                    itemsHTML += `
+                        <div class="combo-item-row">
+
+                            <span>${item.name}</span>
+
+                            <span class="combo-item-qty">
+                                Qty: ${item.qty}
+                            </span>
+
+                        </div>
+                    `;
+
+                });
+
+                modalBody.innerHTML = `
+
+                    <div class="combo-modal-title">
+                        🎁 ${data.name}
+                    </div>
+
+                    <div>
+                        ${itemsHTML}
+                    </div>
+
+                    <div class="combo-total">
+                        <span>Combo Price</span>
+                        <span>₹${data.price}</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="combo-add-cart"
+                        data-id="${id}">
+
+                        ADD TO CART
+
+                    </button>
+
+                `;
+
+            })
+
+            .catch(error => {
+
+                modalBody.innerHTML = `
+                    <p>Unable to load combo details. Please try again.</p>
+                `;
+
+                console.error(error);
+
+            });
+
+        });
+
+    });
+
+    // ADD TO CART
+    modalBody.addEventListener("click", function(e) {
+
+        const button = e.target.closest(".combo-add-cart");
+
+        if (!button) return;
+
+        const id = button.dataset.id;
+
+        const existingAddButton = document.querySelector(
+            '.add-bundle-btn[data-id="' + id + '"]'
+        );
+
+        if (existingAddButton) {
+            existingAddButton.click();
+        }
+
+        modal.classList.remove("show");
+
+    });
+
+    // CLOSE
+    closeBtn.addEventListener("click", function() {
+        modal.classList.remove("show");
+    });
+
+    modal.addEventListener("click", function(e) {
+
+        if (e.target === modal) {
+            modal.classList.remove("show");
+        }
+
+    });
+
+})();
 
 </script>
 
