@@ -1097,17 +1097,6 @@ class OrderAdmin(admin.ModelAdmin):
     readonly_fields = (
         "created_at",
         "pdf_buttons",
-        "subtotal",
-        "discount",
-        "store_offer_discount",
-        "loka_money_used",
-        "final_subtotal",
-        "total_before_loka_money",
-        "total_loka_extra",
-        "commission_percent",
-        "commission_amount",
-        "payment_gateway_fee",
-        "total",
     )
 
     fieldsets = (
