@@ -8316,25 +8316,56 @@ def income_expense_dashboard(request):
     # DATE FILTER
     # =========================
 
-    start_date = "2026-12-01"
-    end_date = request.GET.get("end_date")
+    from datetime import datetime
 
+    today = timezone.localdate()
+
+    DEFAULT_START_DATE = date(2026, 12, 1)
+
+    start_date_input = request.GET.get(
+        "start_date",
+        DEFAULT_START_DATE.strftime("%Y-%m-%d")
+    )
+
+    end_date_input = request.GET.get(
+        "end_date",
+        today.strftime("%Y-%m-%d")
+    )
+
+    try:
+
+        start_date = datetime.strptime(
+            start_date_input,
+            "%Y-%m-%d"
+        ).date()
+
+        end_date = datetime.strptime(
+            end_date_input,
+            "%Y-%m-%d"
+        ).date()
+
+        if start_date > end_date:
+            start_date, end_date = end_date, start_date
+
+    except (ValueError, TypeError):
+
+        start_date = DEFAULT_START_DATE
+        end_date = today
+
+    # Prevent dates before dashboard launch
+    start_date = max(start_date, DEFAULT_START_DATE)
+
+    # Filter orders
     orders = orders.filter(
-        created_at__date__gte=DASHBOARD_START_DATE
+        created_at__date__gte=start_date,
+        created_at__date__lte=end_date
     )
 
+    # Filter expenses
     expenses = expenses.filter(
-        created_at__date__gte=DASHBOARD_START_DATE
+        created_at__date__gte=start_date,
+        created_at__date__lte=end_date
     )
-
-    if end_date:
-        orders = orders.filter(
-            created_at__date__lte=end_date
-        )
-
-        expenses = expenses.filter(
-            created_at__date__lte=end_date
-        )
 
     # =========================
     # INCOME TOTALS
@@ -8460,9 +8491,7 @@ def income_expense_dashboard(request):
     today = timezone.localdate()
 
     today_orders = (
-        Order.objects
-        .exclude(status="CANCELLED")
-        .filter(created_at__date=today)
+        orders
         .prefetch_related("items")
         .order_by("-created_at")
     )
@@ -8543,36 +8572,16 @@ def income_expense_dashboard(request):
     # CURRENT MONTH DAYWISE PROFIT
     # =====================================================
 
-    from calendar import monthrange
 
-    today = timezone.localdate()
+    monthly_orders = orders
 
-    month_start = today.replace(day=1)
-    month_end = today.replace(
-        day=monthrange(today.year, today.month)[1]
-    )
-
-    monthly_orders = (
-        Order.objects
-        .exclude(status="CANCELLED")
-        .filter(
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end
-        )
-        .prefetch_related("items")
-    )
-
-    monthly_expenses = Expense.objects.filter(
-        created_at__date__gte=month_start,
-        created_at__date__lte=month_end
-    )
+    monthly_expenses = expenses
 
     monthly_daily_profit = {}
 
-    # Initialize all calendar days
-    for day in range(1, month_end.day + 1):
+    current_date = start_date
 
-        current_date = month_start.replace(day=day)
+    while current_date <= end_date:
 
         monthly_daily_profit[current_date] = {
             "date": current_date,
@@ -8589,6 +8598,8 @@ def income_expense_dashboard(request):
             "total_expense": Decimal("0.00"),
             "profit": Decimal("0.00"),
         }
+
+        current_date += timedelta(days=1)
 
 
     # =========================
