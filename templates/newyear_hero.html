@@ -1,0 +1,124 @@
+{% comment %}
+  LOKA New Year hero (design 10: Toran + Gift).
+  Included from home.html, which sets "today". Uses home.html's existing CSS and scripts.
+  NOTE: this only SHOWS the gift. Checkout must apply the free delivery.
+{% endcomment %}
+<style>
+.lk-hero.lk-ny { background: #FFF3D9; color: var(--loka-green); padding: var(--navbar-height, 60px) 0 52px; }
+.lk-toran { height: 26px; margin-bottom: 8px; background:
+    conic-gradient(from -30deg at 50% 100%, #E8621A 60deg, transparent 0) 0 0 / 90px 26px,
+    conic-gradient(from -30deg at 50% 100%, #1E4019 60deg, transparent 0) 30px 0 / 90px 26px,
+    conic-gradient(from -30deg at 50% 100%, #E0A526 60deg, transparent 0) 60px 0 / 90px 26px; }
+.lk-ny h1 { margin: 0; font-size: clamp(30px, 7vw, 48px); font-weight: 700; line-height: 1.25; }
+.lk-ny .lk-stack::before { background: rgba(30,64,25,.10); }
+.lk-ny .lk-stack::after { background: rgba(30,64,25,.18); }
+.lk-ny .carousel-indicators [data-bs-target] { background: rgba(30,64,25,.3); }
+.lk-ny .carousel-indicators [data-bs-target].active { background: var(--loka-orange); }
+#categories { scroll-margin-top: var(--navbar-height, 60px); }
+
+.lk-gift { position: relative; height: 300px; max-width: 640px; margin-top: 14px; overflow: hidden;
+    border-radius: 22px; background: #1E4019; color: #fff; text-align: center; }
+.lk-gift [hidden] { display: none !important; }
+.lk-gift-open { position: absolute; inset: 0; z-index: 3; width: 100%; border: 0; background: transparent;
+    color: #fff; font-family: inherit; cursor: pointer; }
+.lk-gift-title { position: absolute; top: 34px; left: 0; right: 0; font-size: 22px; }
+.lk-gift-cta { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 8px 30px;
+    border-radius: 99px; background: #fff; color: #1E4019; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.lk-gift-box, .lk-gift-lid { position: absolute; left: 50%; pointer-events: none; }
+.lk-gift-box { bottom: 16px; width: 120px; height: 108px; margin-left: -60px; border-radius: 0 0 8px 8px;
+    background: linear-gradient(90deg, #E8621A 42%, #F6DD97 42% 58%, #E8621A 58%); }
+.lk-gift-lid { bottom: 118px; width: 136px; height: 24px; margin-left: -68px; border-radius: 5px; background: #F6DD97;
+    animation: lkWiggle 1.8s infinite; }
+.lk-gift.is-open .lk-gift-lid { transform: translate(-90px, 92px) rotate(-24deg); animation: lkLid .7s ease-out; }
+.lk-gift-card { position: absolute; z-index: 2; top: 10px; left: 8%; right: 8%; padding: 10px; border-radius: 18px;
+    background: #fff; color: #1E4019; box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: lkCard .8s .5s ease-out both; }
+.lk-gift-free { font-size: 30px; font-weight: 800; line-height: 1.2; color: #B8440A; }
+.lk-gift-card a { display: inline-block; margin-top: 6px; padding: 6px 24px; border-radius: 99px;
+    background: #1E4019; color: #fff; font-weight: 700; text-decoration: none; }
+.lk-gift-close { position: absolute; right: 8px; bottom: 6px; z-index: 3; border: 0; background: none; color: #CFE3D5; }
+@keyframes lkWiggle { 0%,70%,100% { transform: none; } 78% { transform: rotate(-6deg); } 86% { transform: rotate(6deg); } }
+@keyframes lkLid { from { transform: none; } 40% { transform: translateY(-70px) rotate(-10deg); } }
+@keyframes lkCard { from { transform: translateY(170px) scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .lk-gift-lid, .lk-gift.is-open .lk-gift-lid, .lk-gift-card { animation: none; }
+}
+</style>
+
+<section class="lk-hero lk-ny">
+<div class="lk-toran" aria-hidden="true"></div>
+<div class="lk-wrap">
+
+    <div id="lokaGreeting">Hello</div>
+    <h1>नवीन वर्षाच्या<br>हार्दिक शुभेच्छा!</h1>
+
+    {% if service_off %}
+    <div class="lk-off" role="status"><span>आज सेवा बंद आहे · Service is off today.</span></div>
+    {% endif %}
+
+    <form method="GET" action="{% url 'search_products' %}" class="lk-search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="homeSearchInput" name="q" placeholder="Search for food, snacks..."
+               autocomplete="off" aria-label="Search for food and snacks">
+        <div id="homeSuggestionBox" class="lk-suggest home-suggestion-box"></div>
+    </form>
+
+    {% if today == "2026-12-31" and not service_off %}
+    <div class="lk-gift" id="lkGift">
+        <button type="button" class="lk-gift-open" id="lkGiftOpen">
+            <span class="lk-gift-title">तुमच्यासाठी एक गिफ्ट</span>
+            <span class="lk-gift-cta">Tap to Open</span>
+        </button>
+        <span class="lk-gift-box" aria-hidden="true"></span>
+        <span class="lk-gift-lid" aria-hidden="true"></span>
+        <div class="lk-gift-card" id="lkGiftCard" role="status" hidden>
+            <div>सरप्राईज!</div>
+            <div class="lk-gift-free">Free Delivery</div>
+            <b>on 31 Dec</b><br>
+            <a href="#categories">Order now</a>
+        </div>
+        <button type="button" class="lk-gift-close" id="lkGiftClose" hidden>Close</button>
+    </div>
+    {% endif %}
+
+    {% if offer_sliders %}
+    <div class="lk-stack">
+        <div id="lokaOfferCarousel" class="carousel slide lk-offer" data-bs-ride="carousel" data-bs-interval="2000">
+            <div class="carousel-inner">
+                {% for offer in offer_sliders %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    {% if offer.image %}<img src="{{ offer.image.url }}" class="lk-offer-img" alt="{{ offer.title }}">{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% if offer_sliders|length > 1 %}
+            <div class="carousel-indicators">
+                {% for offer in offer_sliders %}
+                <button type="button" data-bs-target="#lokaOfferCarousel" data-bs-slide-to="{{ forloop.counter0 }}"
+                        {% if forloop.first %}class="active" aria-current="true"{% endif %}
+                        aria-label="Offer {{ forloop.counter }}"></button>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+</section>
+
+<script>
+(function () {
+    var gift = document.getElementById("lkGift");
+    if (!gift) return;
+    var open = document.getElementById("lkGiftOpen");
+    var card = document.getElementById("lkGiftCard");
+    var close = document.getElementById("lkGiftClose");
+    function set(isOpen) {
+        gift.classList.toggle("is-open", isOpen);
+        open.hidden = isOpen;
+        card.hidden = close.hidden = !isOpen;
+    }
+    open.addEventListener("click", function () { set(true); });
+    close.addEventListener("click", function () { set(false); });
+})();
+</script>

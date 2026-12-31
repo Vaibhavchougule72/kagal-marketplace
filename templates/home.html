@@ -419,9 +419,9 @@ body { background: #fff; }
 
 /* ---------- Exclusive store deals (bento) ---------- */
 .lk-sheet .lk-deals { padding-top: 22px !important; }
- 
+
 .lk-deal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
- 
+
 /* the first store: one big "Top deal" card */
 .lk-deal-big {
     position: relative; grid-column: span 2; height: 178px; overflow: hidden;
@@ -445,7 +445,7 @@ body { background: #fff; }
 .lk-deal-pct u { margin-left: 6px; font-size: 16px; font-weight: 600; text-decoration: none; letter-spacing: .08em; color: #F7C58A; }
 .lk-deal-bt b { display: block; margin-top: 2px; font-size: 18px; font-weight: 500; line-height: 1.2; }
 .lk-deal-bt small { font-size: 13px; color: #E4F1EA; }
- 
+
 /* the other stores: small tiles with an orange flag */
 .lk-deal-sm {
     position: relative; display: block; overflow: hidden;
@@ -462,12 +462,12 @@ body { background: #fff; }
 .lk-deal-db b { display: block; font-size: 16px; font-weight: 500; line-height: 1.2; }
 .lk-deal-db span { display: block; margin-top: 3px; color: var(--loka-orange-deep); font-size: 13px; font-weight: 600; }
 .lk-deal-db small { display: block; margin-top: 2px; color: #5C6B62; font-size: 12px; }
- 
+
 /* press feedback */
 .lk-deal-big, .lk-deal-sm { transition: transform .16s ease, box-shadow .2s ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .lk-deal-big:active, .lk-deal-sm:active { transform: scale(.97); }
 @media (hover: hover) { .lk-deal-big:hover, .lk-deal-sm:hover { transform: translateY(-3px); } }
- 
+
 @media (min-width: 768px) {
     .lk-deal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .lk-deal-big { grid-column: span 2; grid-row: span 2; height: auto; min-height: 300px; }
@@ -480,6 +480,10 @@ body { background: #fff; }
 
 </style>
 
+{% now "Y-m-d" as today %}
+{% if today >= "2026-12-31" and today <= "2027-01-07" %}
+    {% include "newyear_hero.html" %}
+{% else %}
 
 <!-- HERO: greeting + search + stacked offers -->
 <section class="lk-hero">
@@ -492,7 +496,7 @@ body { background: #fff; }
     {% if service_off %}
     <div class="lk-off" role="status">
         <span class="lk-off-ic" aria-hidden="true">🪔</span>
-        <span>आज सेवा बंद आहे · Service is off today. Happy Diwali!</span>
+        <span>आज सेवा बंद आहे · Service is off today.</span>
     </div>
     {% endif %}
 
@@ -544,6 +548,8 @@ body { background: #fff; }
 </div>
 </section>
 
+{% endif %}
+
 
 <!-- WHITE SHEET -->
 <div class="lk-sheet">
@@ -594,13 +600,13 @@ body { background: #fff; }
     <!-- STORES WITH ACTIVE OFFERS -->
     {% if offer_stores %}
     <section class="lk-sec lk-deals">
- 
+
         <div class="lk-eyebrow">02 · EXCLUSIVE STORE DEALS</div>
         <h2 class="lk-title">Offers worth <em>exploring.</em></h2>
- 
+
         <div class="lk-deal-grid">
             {% for store in offer_stores %}
- 
+
                 {% if forloop.first %}
                 <a href="{% url 'store_detail' store.id %}" class="lk-deal-big">
                     <div class="lk-deal-img">
@@ -635,10 +641,10 @@ body { background: #fff; }
                     </div>
                 </a>
                 {% endif %}
- 
+
             {% endfor %}
         </div>
- 
+
     </section>
     {% endif %}
 
@@ -725,7 +731,7 @@ body { background: #fff; }
     </div>
 
     <div class="lk-footer-bottom">
-        <div>© 2026 LOKA – Online Store. All rights reserved.</div>
+        <div>© {% now "Y" %} LOKA – Online Store. All rights reserved.</div>
         <div class="lk-pills"><span>Secure</span><span>Fast</span><span>Trusted</span></div>
     </div>
 
@@ -1061,7 +1067,10 @@ document.addEventListener("DOMContentLoaded", function(){
     });
 
 });
+</script>
+{% endif %}
 
+<script>
 /* Pass customer's saved location when opening a category */
 document.addEventListener("click", function (e) {
 
@@ -1104,8 +1113,6 @@ document.addEventListener("click", function (e) {
     console.log("LOKA: Customer location passed to category page.");
 
 }, true);
-
 </script>
-{% endif %}
 
 {% endblock %}
