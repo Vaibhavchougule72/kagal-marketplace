@@ -509,6 +509,11 @@ urlpatterns = [
         views.confirm_account_deletion,
         name="confirm_account_deletion"
     ),
+    path(
+        "admin-dashboard/toggle-free-delivery/",
+        views.toggle_free_delivery_campaign,
+        name="toggle_free_delivery_campaign"
+    ),
 ]
 
 

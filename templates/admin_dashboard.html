@@ -51,6 +51,74 @@ margin-bottom:15px;
 
 <h2 class="mb-4">🚀 LOKA Marketplace Analytics</h2>
 
+<div class="card mb-4"
+     style="border-radius:15px; padding:20px;">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+        <div>
+
+            <h5 class="mb-2">
+                🛵 Free Delivery Campaign
+            </h5>
+
+            {% if free_delivery_campaign_active %}
+
+                <span class="badge bg-success">
+                    CAMPAIGN ACTIVE
+                </span>
+
+                <p class="mt-2 mb-0 text-muted">
+                    All customers currently receive free delivery.
+                </p>
+
+            {% else %}
+
+                <span class="badge bg-secondary">
+                    CAMPAIGN INACTIVE
+                </span>
+
+                <p class="mt-2 mb-0 text-muted">
+                    Normal delivery charges are applicable.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <form method="POST"
+              action="{% url 'toggle_free_delivery_campaign' %}">
+
+            {% csrf_token %}
+
+            {% if free_delivery_campaign_active %}
+
+                <button type="submit"
+                        class="btn btn-danger"
+                        onclick="return confirm('Stop the Free Delivery Campaign?')">
+
+                    Stop Free Delivery
+
+                </button>
+
+            {% else %}
+
+                <button type="submit"
+                        class="btn btn-success"
+                        onclick="return confirm('Start Free Delivery for all customers?')">
+
+                    🛵 Start Free Delivery
+
+                </button>
+
+            {% endif %}
+
+        </form>
+
+    </div>
+
+</div>
+
 <!-- KPI ROW -->
 
 <div class="row g-3 mb-4">

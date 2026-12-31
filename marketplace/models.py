@@ -2722,3 +2722,21 @@ class BehaviouralActivityProcessing(models.Model):
 
     def __str__(self):
         return f"Activity #{self.activity_id} - {self.status}"
+
+
+class FreeDeliveryCampaign(models.Model):
+
+    is_active = models.BooleanField(default=False)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Free Delivery Campaign"
+        verbose_name_plural = "Free Delivery Campaign"
+
+    def __str__(self):
+        return (
+            "Free Delivery Active"
+            if self.is_active
+            else "Free Delivery Inactive"
+        )

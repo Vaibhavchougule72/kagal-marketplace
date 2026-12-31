@@ -6,7 +6,7 @@ import secrets
 from django.template import context
 from .models import RiderOrderOffer, CustomerSession, CustomerActivity
 import string
-from .models import NotificationCampaign, NotificationJob
+from .models import NotificationCampaign, NotificationJob, FreeDeliveryCampaign
 from django.db.models import Q
 from decimal import Decimal
 from django.utils import timezone
@@ -81,6 +81,14 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from .firebase import notify_partner_order_alert_cancelled
 from .models import SubCategory
+
+def is_global_free_delivery_active():
+
+    campaign = FreeDeliveryCampaign.objects.filter(
+        pk=1
+    ).first()
+
+    return campaign.is_active if campaign else False
 
 def record_order_placed_activity(order):
     """
@@ -2328,7 +2336,9 @@ def checkout(request):
         subtotal
     )
 
-    free_delivery_order = False
+    free_delivery_order = (
+        is_global_free_delivery_active()
+    )
 
     customer_phone = request.session.get("customer_phone")
 
@@ -2342,10 +2352,8 @@ def checkout(request):
 
         next_order_number = delivered_orders + 1
 
-        free_delivery_order = (
-            next_order_number == 5
-            or next_order_number == 10
-        )
+        if next_order_number in (5, 10):
+            free_delivery_order = True
 
     # -------------------------
     # LOKA MONEY ACCOUNT
@@ -2393,7 +2401,10 @@ def checkout(request):
             addr.delivery_fee = get_delivery_fee(
                 addr_distance,
                 subtotal,
-                is_free_delivery_for(addr.phone)
+                (
+                    is_global_free_delivery_active()
+                    or is_free_delivery_for(addr.phone)
+                )
             )
         else:
             addr.delivery_fee = None
@@ -2612,8 +2623,8 @@ def checkout(request):
             next_order_number = delivered_orders + 1
 
             is_free_delivery_order = (
-                next_order_number == 5
-                or next_order_number == 10
+                is_global_free_delivery_active()
+                or next_order_number in (5, 10)
             )
 
             delivery_fee = get_delivery_fee(
@@ -4804,8 +4815,8 @@ def calculate_delivery(request):
     next_order_number = delivered_orders + 1
 
     free_delivery = (
-        next_order_number == 5
-        or next_order_number == 10
+        is_global_free_delivery_active()
+        or next_order_number in (5, 10)
     )
 
     if not latitude or not longitude:
@@ -5885,6 +5896,46 @@ import random
         "message": "Delivery OTP sent to customer & partner"
     })'''
 
+
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.core.exceptions import PermissionDenied
+
+
+@login_required
+@require_POST
+def toggle_free_delivery_campaign(request):
+
+    if not request.user.is_staff:
+        raise PermissionDenied
+
+    campaign, created = (
+        FreeDeliveryCampaign.objects.get_or_create(
+            pk=1,
+            defaults={"is_active": False}
+        )
+    )
+
+    campaign.is_active = not campaign.is_active
+    campaign.save(update_fields=["is_active", "updated_at"])
+
+    if campaign.is_active:
+
+        messages.success(
+            request,
+            "Free Delivery Campaign successfully STARTED!"
+        )
+
+    else:
+
+        messages.success(
+            request,
+            "Free Delivery Campaign successfully STOPPED!"
+        )
+
+    return redirect("admin_dashboard")
+
+
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncDate, ExtractHour
 import json
@@ -6041,6 +6092,11 @@ def admin_dashboard(request):
 
             hourly_orders.append(count)
 
+
+        free_delivery_campaign_active = (
+            is_global_free_delivery_active()
+        )
+
         # ====================================
         # TEMPLATE RENDER
         # ====================================
@@ -6065,6 +6121,7 @@ def admin_dashboard(request):
             "revenues": json.dumps(revenues),
             "hourly_orders": json.dumps(hourly_orders),
             "simple_navbar": True,
+            "free_delivery_campaign_active": free_delivery_campaign_active,
             "show_navbar": False,
             "show_floating_cart": False
 
