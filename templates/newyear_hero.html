@@ -18,29 +18,38 @@
 
 .lk-gift { position: relative; height: 300px; max-width: 640px; margin-top: 14px; overflow: hidden;
     border-radius: 22px; background: #1E4019; color: #fff; text-align: center; }
-.lk-gift [hidden] { display: none !important; }
 .lk-gift-open { position: absolute; inset: 0; z-index: 3; width: 100%; border: 0; background: transparent;
-    color: #fff; font-family: inherit; cursor: pointer; }
+    color: #fff; font-family: inherit; cursor: pointer; transition: opacity .25s ease .3s, visibility 0s .3s; }
 .lk-gift-title { position: absolute; top: 34px; left: 0; right: 0; font-size: 22px; }
 .lk-gift-cta { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 8px 30px;
     border-radius: 99px; background: #fff; color: #1E4019; font-size: 18px; font-weight: 700; white-space: nowrap; }
-.lk-gift-box, .lk-gift-lid { position: absolute; left: 50%; pointer-events: none; }
+.lk-gift-box, .lk-gift-lid, .lk-gift-dot { position: absolute; left: 50%; pointer-events: none; }
 .lk-gift-box { bottom: 16px; width: 120px; height: 108px; margin-left: -60px; border-radius: 0 0 8px 8px;
-    background: linear-gradient(90deg, #E8621A 42%, #F6DD97 42% 58%, #E8621A 58%); }
+    background: linear-gradient(90deg, #E8621A 42%, #F6DD97 42% 58%, #E8621A 58%); transition: transform .5s ease .15s; }
 .lk-gift-lid { bottom: 118px; width: 136px; height: 24px; margin-left: -68px; border-radius: 5px; background: #F6DD97;
-    animation: lkWiggle 1.8s infinite; }
-.lk-gift.is-open .lk-gift-lid { transform: translate(-90px, 92px) rotate(-24deg); animation: lkLid .7s ease-out; }
+    transition: transform .5s ease .15s, opacity .5s ease .15s; }
+.lk-gift-dot { top: 176px; width: 9px; height: 14px; margin-left: -4px; border-radius: 3px; opacity: 0;
+    transition: transform .7s ease-out, opacity .7s ease-out; }
 .lk-gift-card { position: absolute; z-index: 2; top: 10px; left: 8%; right: 8%; padding: 10px; border-radius: 18px;
-    background: #fff; color: #1E4019; box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: lkCard .8s .5s ease-out both; }
+    background: #fff; color: #1E4019; box-shadow: 0 10px 24px rgba(0,0,0,.35);
+    opacity: 0; visibility: hidden; transform: translateY(150px) scale(.2);
+    transition: transform .5s ease, opacity .5s ease, visibility 0s .5s; }
 .lk-gift-free { font-size: 30px; font-weight: 800; line-height: 1.2; color: #B8440A; }
 .lk-gift-card a { display: inline-block; margin-top: 6px; padding: 6px 24px; border-radius: 99px;
     background: #1E4019; color: #fff; font-weight: 700; text-decoration: none; }
-.lk-gift-close { position: absolute; right: 8px; bottom: 6px; z-index: 3; border: 0; background: none; color: #CFE3D5; }
-@keyframes lkWiggle { 0%,70%,100% { transform: none; } 78% { transform: rotate(-6deg); } 86% { transform: rotate(6deg); } }
-@keyframes lkLid { from { transform: none; } 40% { transform: translateY(-70px) rotate(-10deg); } }
-@keyframes lkCard { from { transform: translateY(170px) scale(.3); opacity: 0; } }
+.lk-gift-close { position: absolute; right: 8px; bottom: 6px; z-index: 3; border: 0; background: none;
+    color: #CFE3D5; visibility: hidden; }
+
+/* open: lid tosses off, box squashes, confetti flies, card rises */
+.lk-gift.is-open .lk-gift-open { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+.lk-gift.is-open .lk-gift-box { transform: scale(1.1, .92); transition-delay: 0s; }
+.lk-gift.is-open .lk-gift-lid { transform: translate(-90px, -60px) rotate(-60deg); opacity: 0; transition-delay: 0s; }
+.lk-gift.is-open .lk-gift-dot { opacity: 1; transform: translate(var(--x), var(--y)) rotate(300deg); }
+.lk-gift.is-open .lk-gift-card { opacity: 1; visibility: visible; transform: none;
+    transition: transform .6s cubic-bezier(.3,1.4,.5,1) .35s, opacity .4s ease .35s, visibility 0s .35s; }
+.lk-gift.is-open .lk-gift-close { visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
-    .lk-gift-lid, .lk-gift.is-open .lk-gift-lid, .lk-gift-card { animation: none; }
+    .lk-gift * { transition: none !important; }
 }
 </style>
 
@@ -70,13 +79,25 @@
         </button>
         <span class="lk-gift-box" aria-hidden="true"></span>
         <span class="lk-gift-lid" aria-hidden="true"></span>
-        <div class="lk-gift-card" id="lkGiftCard" role="status" hidden>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:150px;--y:-30px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:129px;--y:19px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:75px;--y:56px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:0px;--y:70px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:-74px;--y:56px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:-129px;--y:19px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:-150px;--y:-30px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:-129px;--y:-79px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:-75px;--y:-116px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:0px;--y:-130px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:75px;--y:-116px"></i>
+        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:129px;--y:-80px"></i>
+        <div class="lk-gift-card" id="lkGiftCard" role="status">
             <div>सरप्राईज!</div>
             <div class="lk-gift-free">Free Delivery</div>
             <b>on 31 Dec</b><br>
             <a href="#categories">Order now</a>
         </div>
-        <button type="button" class="lk-gift-close" id="lkGiftClose" hidden>Close</button>
+        <button type="button" class="lk-gift-close" id="lkGiftClose">Close</button>
     </div>
     {% endif %}
 
@@ -110,15 +131,12 @@
 (function () {
     var gift = document.getElementById("lkGift");
     if (!gift) return;
-    var open = document.getElementById("lkGiftOpen");
-    var card = document.getElementById("lkGiftCard");
-    var close = document.getElementById("lkGiftClose");
-    function set(isOpen) {
-        gift.classList.toggle("is-open", isOpen);
-        open.hidden = isOpen;
-        card.hidden = close.hidden = !isOpen;
-    }
-    open.addEventListener("click", function () { set(true); });
-    close.addEventListener("click", function () { set(false); });
+    document.getElementById("lkGiftOpen").addEventListener("click", function () {
+        gift.classList.add("is-open");
+        if (navigator.vibrate) { try { navigator.vibrate(30); } catch (err) {} }
+    });
+    document.getElementById("lkGiftClose").addEventListener("click", function () {
+        gift.classList.remove("is-open");
+    });
 })();
 </script>
