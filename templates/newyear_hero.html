@@ -12,7 +12,8 @@
 .lk-ny-scene i { position: absolute; display: block; border-radius: 50%; }
 .lk-ny-sun { left: 50%; top: 8px; width: 170px; height: 170px; margin-left: -85px;
     background: radial-gradient(#FFF0B0, #FFA53D); box-shadow: 0 0 45px 12px rgba(255,224,138,.7);
-    animation: lkSunrise 1.8s ease-out both; }
+    animation: lkSunrise 2.2s ease-out .2s both paused; }
+.lk-ny.lk-go .lk-ny-sun { animation-play-state: running; }
 .lk-ny-hill1 { left: -25%; top: 85px; width: 90%; height: 200px; background: #2A5525; }
 .lk-ny-hill2 { right: -25%; top: 105px; width: 90%; height: 200px; background: #1E4019; }
 .lk-ny-scene .lk-ny-land { left: -5%; bottom: -30px; width: 110%; height: 60px; background: #1E4019; }
@@ -77,5 +78,36 @@
     var h = new Date().getHours();
     var part = h < 12 ? "सकाळ" : (h < 17 ? "दुपार" : "संध्याकाळ");
     if (el) el.textContent = "शुभ " + part + ", कागल";
+})();
+</script>
+
+<script>
+/* Start the sunrise only after base.html's loading screen has gone */
+(function () {
+    var hero = document.querySelector(".lk-ny");
+    var loader = document.getElementById("globalLoader");
+    var started = false;
+    function start() {
+        if (started) return;
+        started = true;
+        setTimeout(function () { hero.classList.add("lk-go"); }, 300); /* loader fade-out */
+    }
+    if (!loader || loader.classList.contains("hidden")) { start(); }
+    else {
+        new MutationObserver(function (m, obs) {
+            if (loader.classList.contains("hidden")) { obs.disconnect(); start(); }
+        }).observe(loader, { attributes: true, attributeFilter: ["class"] });
+        setTimeout(start, 8000); /* safety net */
+    }
+    /* replay when the customer comes back with the Back button */
+    window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) return;
+        hero.classList.remove("lk-go");
+        var sun = hero.querySelector(".lk-ny-sun");
+        sun.style.animation = "none";
+        void sun.offsetWidth;
+        sun.style.animation = "";
+        hero.classList.add("lk-go");
+    });
 })();
 </script>
