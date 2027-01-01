@@ -1,64 +1,30 @@
 {% comment %}
-  LOKA New Year hero (design 10: Toran + Gift).
-  Included from home.html, which sets "today". Uses home.html's existing CSS and scripts.
-  NOTE: this only SHOWS the gift. Checkout must apply the free delivery.
+  LOKA New Year hero (design 21: sunrise over the hills).
+  Included from home.html. Uses home.html's existing CSS and scripts.
 {% endcomment %}
 <style>
-.lk-hero.lk-ny { background: #FFF3D9; color: var(--loka-green); padding: var(--navbar-height, 60px) 0 52px; }
-.lk-toran { height: 26px; margin-bottom: 8px; background:
-    conic-gradient(from -30deg at 50% 100%, #E8621A 60deg, transparent 0) 0 0 / 90px 26px,
-    conic-gradient(from -30deg at 50% 100%, #1E4019 60deg, transparent 0) 30px 0 / 90px 26px,
-    conic-gradient(from -30deg at 50% 100%, #E0A526 60deg, transparent 0) 60px 0 / 90px 26px; }
-.lk-ny h1 { margin: 0; font-size: clamp(30px, 7vw, 48px); font-weight: 700; line-height: 1.25; }
-.lk-ny .lk-stack::before { background: rgba(30,64,25,.10); }
-.lk-ny .lk-stack::after { background: rgba(30,64,25,.18); }
-.lk-ny .carousel-indicators [data-bs-target] { background: rgba(30,64,25,.3); }
-.lk-ny .carousel-indicators [data-bs-target].active { background: var(--loka-orange); }
-#categories { scroll-margin-top: var(--navbar-height, 60px); }
-
-.lk-gift { position: relative; height: 300px; max-width: 640px; margin-top: 14px; overflow: hidden;
-    border-radius: 22px; background: #1E4019; color: #fff; text-align: center; }
-.lk-gift-open { position: absolute; inset: 0; z-index: 3; width: 100%; border: 0; background: transparent;
-    color: #fff; font-family: inherit; cursor: pointer; transition: opacity .25s ease .3s, visibility 0s .3s; }
-.lk-gift-title { position: absolute; top: 34px; left: 0; right: 0; font-size: 22px; }
-.lk-gift-cta { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 8px 30px;
-    border-radius: 99px; background: #fff; color: #1E4019; font-size: 18px; font-weight: 700; white-space: nowrap; }
-.lk-gift-box, .lk-gift-lid, .lk-gift-dot { position: absolute; left: 50%; pointer-events: none; }
-.lk-gift-box { bottom: 16px; width: 120px; height: 108px; margin-left: -60px; border-radius: 0 0 8px 8px;
-    background: linear-gradient(90deg, #E8621A 42%, #F6DD97 42% 58%, #E8621A 58%); transition: transform .5s ease .15s; }
-.lk-gift-lid { bottom: 118px; width: 136px; height: 24px; margin-left: -68px; border-radius: 5px; background: #F6DD97;
-    transition: transform .5s ease .15s, opacity .5s ease .15s; }
-.lk-gift-dot { top: 176px; width: 9px; height: 14px; margin-left: -4px; border-radius: 3px; opacity: 0;
-    transition: transform .7s ease-out, opacity .7s ease-out; }
-.lk-gift-card { position: absolute; z-index: 2; top: 10px; left: 8%; right: 8%; padding: 10px; border-radius: 18px;
-    background: #fff; color: #1E4019; box-shadow: 0 10px 24px rgba(0,0,0,.35);
-    opacity: 0; visibility: hidden; transform: translateY(150px) scale(.2);
-    transition: transform .5s ease, opacity .5s ease, visibility 0s .5s; }
-.lk-gift-free { font-size: 30px; font-weight: 800; line-height: 1.2; color: #B8440A; }
-.lk-gift-card a { display: inline-block; margin-top: 6px; padding: 6px 24px; border-radius: 99px;
-    background: #1E4019; color: #fff; font-weight: 700; text-decoration: none; }
-.lk-gift-close { position: absolute; right: 8px; bottom: 6px; z-index: 3; border: 0; background: none;
-    color: #CFE3D5; visibility: hidden; }
-
-/* open: lid tosses off, box squashes, confetti flies, card rises */
-.lk-gift.is-open .lk-gift-open { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
-.lk-gift.is-open .lk-gift-box { transform: scale(1.1, .92); transition-delay: 0s; }
-.lk-gift.is-open .lk-gift-lid { transform: translate(-90px, -60px) rotate(-60deg); opacity: 0; transition-delay: 0s; }
-.lk-gift.is-open .lk-gift-dot { opacity: 1; transform: translate(var(--x), var(--y)) rotate(300deg); }
-.lk-gift.is-open .lk-gift-card { opacity: 1; visibility: visible; transform: none;
-    transition: transform .6s cubic-bezier(.3,1.4,.5,1) .35s, opacity .4s ease .35s, visibility 0s .35s; }
-.lk-gift.is-open .lk-gift-close { visibility: visible; }
-@media (prefers-reduced-motion: reduce) {
-    .lk-gift * { transition: none !important; }
-}
+.lk-hero.lk-ny { padding: calc(var(--navbar-height, 60px) + 8px) 0 0;
+    background: linear-gradient(180deg, #F08A3C 0, #FFC873 320px, #1E4019 320px); color: #173D22; }
+.lk-ny-greet { font-size: 16px; font-weight: 600; }
+.lk-ny h1 { margin: 0; font-size: clamp(34px, 8vw, 54px); font-weight: 700; line-height: 1.2; }
+.lk-ny-scene { position: relative; height: 160px; margin-top: 10px; overflow: hidden;
+    background: linear-gradient(180deg, transparent, rgba(255,200,115,.6)); }
+.lk-ny-scene i { position: absolute; display: block; border-radius: 50%; }
+.lk-ny-sun { left: 50%; top: 8px; width: 170px; height: 170px; margin-left: -85px;
+    background: radial-gradient(#FFF0B0, #FFA53D); box-shadow: 0 0 45px 12px rgba(255,224,138,.7);
+    animation: lkSunrise 1.8s ease-out both; }
+.lk-ny-hill1 { left: -25%; top: 85px; width: 90%; height: 200px; background: #2A5525; }
+.lk-ny-hill2 { right: -25%; top: 105px; width: 90%; height: 200px; background: #1E4019; }
+.lk-ny-scene .lk-ny-land { left: -5%; bottom: -30px; width: 110%; height: 60px; background: #1E4019; }
+.lk-ny-ground { position: relative; background: #1E4019; color: #fff; padding-bottom: 28px; }
+@keyframes lkSunrise { from { transform: translateY(100px); } }
+@media (prefers-reduced-motion: reduce) { .lk-ny-sun { animation: none; } }
 </style>
 
 <section class="lk-hero lk-ny">
-<div class="lk-toran" aria-hidden="true"></div>
 <div class="lk-wrap">
-
-    <div id="lokaGreeting">Hello</div>
-    <h1>नवीन वर्षाच्या<br>हार्दिक शुभेच्छा!</h1>
+    <div class="lk-ny-greet" id="lkNyGreet">शुभ सकाळ, कागल</div>
+    <h1>नवी पहाट,<br>नवं वर्ष</h1>
 
     {% if service_off %}
     <div class="lk-off" role="status"><span>आज सेवा बंद आहे · Service is off today.</span></div>
@@ -71,36 +37,14 @@
         <div id="homeSuggestionBox" class="lk-suggest home-suggestion-box"></div>
     </form>
 
-    {% if today == "2026-12-31" and not service_off %}
-    <div class="lk-gift" id="lkGift">
-        <button type="button" class="lk-gift-open" id="lkGiftOpen">
-            <span class="lk-gift-title">तुमच्यासाठी एक गिफ्ट</span>
-            <span class="lk-gift-cta">Tap to Open</span>
-        </button>
-        <span class="lk-gift-box" aria-hidden="true"></span>
-        <span class="lk-gift-lid" aria-hidden="true"></span>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:150px;--y:-30px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:129px;--y:19px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:75px;--y:56px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:0px;--y:70px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:-74px;--y:56px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:-129px;--y:19px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:-150px;--y:-30px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:-129px;--y:-79px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:-75px;--y:-116px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#E8621A;--x:0px;--y:-130px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#F6DD97;--x:75px;--y:-116px"></i>
-        <i class="lk-gift-dot" aria-hidden="true" style="background:#fff;--x:129px;--y:-80px"></i>
-        <div class="lk-gift-card" id="lkGiftCard" role="status">
-            <div>सरप्राईज!</div>
-            <div class="lk-gift-free">Free Delivery</div>
-            <b>on 31 Dec</b><br>
-            <a href="#categories">Order now</a>
-        </div>
-        <button type="button" class="lk-gift-close" id="lkGiftClose">Close</button>
-    </div>
-    {% endif %}
+</div>
 
+<div class="lk-ny-scene" aria-hidden="true">
+    <i class="lk-ny-sun"></i><i class="lk-ny-hill1"></i><i class="lk-ny-hill2"></i><i class="lk-ny-land"></i>
+</div>
+
+<div class="lk-ny-ground">
+<div class="lk-wrap">
     {% if offer_sliders %}
     <div class="lk-stack">
         <div id="lokaOfferCarousel" class="carousel slide lk-offer" data-bs-ride="carousel" data-bs-interval="2000">
@@ -123,20 +67,15 @@
         </div>
     </div>
     {% endif %}
-
+</div>
 </div>
 </section>
 
 <script>
 (function () {
-    var gift = document.getElementById("lkGift");
-    if (!gift) return;
-    document.getElementById("lkGiftOpen").addEventListener("click", function () {
-        gift.classList.add("is-open");
-        if (navigator.vibrate) { try { navigator.vibrate(30); } catch (err) {} }
-    });
-    document.getElementById("lkGiftClose").addEventListener("click", function () {
-        gift.classList.remove("is-open");
-    });
+    var el = document.getElementById("lkNyGreet");
+    var h = new Date().getHours();
+    var part = h < 12 ? "सकाळ" : (h < 17 ? "दुपार" : "संध्याकाळ");
+    if (el) el.textContent = "शुभ " + part + ", कागल";
 })();
 </script>
